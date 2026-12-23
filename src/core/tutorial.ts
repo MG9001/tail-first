@@ -129,6 +129,30 @@ export function tutorialStep({ shift, filling }: TutorialState): TutorialStep {
   }
 }
 
+export interface TutorialTarget {
+  readonly kind: "mold" | "filling" | "seat";
+  readonly index: number;
+}
+
+/** 지금 눌러야 할 곳. 기다릴 때와 끝났을 때는 null */
+export function tutorialTarget(t: TutorialState): TutorialTarget | null {
+  switch (tutorialStep(t)) {
+    case "pour":
+    case "fill":
+    case "flip":
+    case "takeOut":
+      return { kind: "mold", index: TUTORIAL_MOLD };
+    case "choose":
+      return { kind: "filling", index: TUTORIAL_RULES.openFillings(0).indexOf(TUTORIAL_FILLING) };
+    case "give":
+      return { kind: "seat", index: SEAT };
+    case "waitFront":
+    case "waitBack":
+    case "done":
+      return null;
+  }
+}
+
 const GUIDES: Record<TutorialStep, string> = {
   pour: "빈 틀을 눌러 반죽을 부어요",
   choose: "아래에서 팥을 골라요",

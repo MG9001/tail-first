@@ -12,6 +12,7 @@ import {
   TUTORIAL_RULES,
   tutorialGuide,
   tutorialStep,
+  tutorialTarget,
   type TutorialState,
 } from "../src/core/tutorial";
 
@@ -187,5 +188,26 @@ describe("다시 굽기", () => {
     expect(tutorialStep(t)).toBe("give");
     expect(tutorialGuide(t)).toBe("조금 일렀지만 괜찮아요. 손님을 눌러 건네요");
     expect(tutorialStep(tapTutorialSeat(t, middle))).toBe("done");
+  });
+});
+
+describe("tutorialTarget", () => {
+  const onMold = { kind: "mold", index: TUTORIAL_MOLD };
+
+  it("지금 눌러야 할 곳을 가리킨다", () => {
+    const start = createTutorial();
+    expect(tutorialTarget(start)).toEqual(onMold);
+    const poured = tap(start);
+    expect(tutorialTarget(poured)).toEqual({ kind: "filling", index: 0 });
+    expect(tutorialTarget(chooseTutorialFilling(poured, TUTORIAL_FILLING))).toEqual(onMold);
+    expect(tutorialTarget(withMold("cookingFront", 5, 0))).toEqual(onMold);
+    expect(tutorialTarget(withMold("cookingBack", 5, 5))).toEqual(onMold);
+    expect(tutorialTarget(bake(5, 5))).toEqual({ kind: "seat", index: middle });
+  });
+
+  it("기다릴 때와 끝났을 때는 가리키지 않는다", () => {
+    expect(tutorialTarget(withMold("cookingFront", 1, 0))).toBeNull();
+    expect(tutorialTarget(withMold("cookingBack", 5, 1))).toBeNull();
+    expect(tutorialTarget(tapTutorialSeat(bake(5, 5), middle))).toBeNull();
   });
 });

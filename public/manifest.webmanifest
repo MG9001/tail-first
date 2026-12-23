@@ -1,0 +1,10 @@
+{
+  "name": "꼬리부터 한입 (가제)",
+  "short_name": "꼬리부터 한입",
+  "lang": "ko",
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1F2A44",
+  "theme_color": "#1F2A44"
+}

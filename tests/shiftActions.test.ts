@@ -7,6 +7,7 @@ import {
   advanceShift,
   createShift,
   discardBun,
+  inRegularBonus,
   seatGuest,
   tapMold,
   tapSeat,
@@ -294,6 +295,16 @@ describe("단골 먼저", () => {
       seats: [regular({ order: { redbean: 2 }, remaining: { redbean: 2 } }), customer(1), null],
     });
     expect(seatTap(start).state.seats[1]!.patience).toBe(25);
+  });
+});
+
+describe("inRegularBonus", () => {
+  it("자리에 선 지 10초까지의 단골만 보너스 시간이다", () => {
+    const regular = (seatedFor: number) => customer(1, { regular: DALLAE, seatedFor });
+    expect(inRegularBonus(regular(0), SCORE_RULES)).toBe(true);
+    expect(inRegularBonus(regular(10), SCORE_RULES)).toBe(true);
+    expect(inRegularBonus(regular(10.01), SCORE_RULES)).toBe(false);
+    expect(inRegularBonus(customer(1), SCORE_RULES)).toBe(false);
   });
 });
 

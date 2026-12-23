@@ -14,18 +14,13 @@ import {
   type Mold,
 } from "../core/baking";
 import { COLOR, drawMold, gradedBun, panel, stamp } from "./draw";
+import { GRADE_LABEL } from "./messages";
 import { MODES, VIEW_WIDTH, contains, createLayout, type Layout, type Rect } from "./view";
 import { PIXEL_RATIO } from "./pixelRatio";
 
 /** 시험판에서는 익는 속도를 비교하려고 모든 속재료를 처음부터 연다. */
 const FILLINGS = BALANCE.fillings;
 const PERFECT_TO = BALANCE.doneness.perfectTo;
-const GRADE_LABEL: Record<Grade, string> = {
-  under: "덜 익음",
-  light: "조금 일러요",
-  perfect: "딱 좋음!",
-  burnt: "탔어요",
-};
 
 export class BakeScene extends Phaser.Scene {
   private modeIndex = 0;

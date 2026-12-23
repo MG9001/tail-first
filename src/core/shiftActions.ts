@@ -8,7 +8,6 @@ const HAND_FIRST: readonly Bun["grade"][] = ["perfect", "light", "under"];
 const EXTRA_FIRST: readonly Bun["grade"][] = ["light", "perfect"]; // 덤으로 under는 주지 않는다
 const DISCARD_FIRST: readonly Bun["grade"][] = ["under", "light", "perfect"];
 
-/** 알릴 일이 없는 결과. 받은 state를 그대로 넣으면 무시한 누르기다 */
 /** 알릴 일이 없는 결과. 할 일이 없으면 받은 state를 그대로 넣는다 */
 const silent = (state: ShiftState): ShiftResult => ({ state, events: [] });
 
@@ -73,6 +72,10 @@ function losePatience(customer: Customer): Customer {
   return { ...customer, patience: Math.min(patience, lowered) };
 }
 
+/** 지금 주문을 다 채우면 단골 보너스를 받는 때인지 */
+export const inRegularBonus = (customer: Customer, rules: ShiftRules): boolean =>
+  customer.regular !== null && customer.seatedFor <= rules.regularBonusWithinSec;
+
 /** 하나를 건네고 값을 받는다. 주문이 다 차면 온기, 콤보, 다른 손님의 인내심 순서로 처리한다. */
 function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftRules): ShiftResult {
   const index = findBun(state.tray, orderKinds(customer.remaining), HAND_FIRST);
@@ -103,7 +106,7 @@ function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftR
       gotUnder: given.gotUnder,
       allPerfect: given.allPerfect,
       combo,
-      regularInTime: given.regular !== null && given.seatedFor <= rules.regularBonusWithinSec,
+      regularInTime: inRegularBonus(given, rules),
       hasty: given.trait === "hasty",
     });
     amount += pay.order + pay.combo + pay.regular + pay.tip;

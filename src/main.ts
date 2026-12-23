@@ -1,10 +1,15 @@
 import Phaser from "phaser";
+import { startApp } from "./app";
 import { BakeScene } from "./scenes/BakeScene";
 import { PIXEL_RATIO } from "./scenes/pixelRatio";
 import { VIEW_WIDTH, viewHeightFor } from "./scenes/view";
 
 const parent = document.getElementById("game");
 if (!parent) throw new Error("#game 요소가 없습니다.");
+
+/** 주소에 ?trial을 붙이면 1단계의 6칸/12칸 비교 화면만 연다. */
+const trial = new URLSearchParams(location.search).has("trial");
+if (trial) document.title += " - 손맛 시험판";
 
 const height = () => viewHeightFor(parent.clientWidth, parent.clientHeight) * PIXEL_RATIO;
 
@@ -17,7 +22,7 @@ const game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 3 },
   audio: { noAudio: true },
-  scene: BakeScene,
+  scene: trial ? BakeScene : [],
 });
 
 // 주소창이 접히거나 화면이 돌아가면 세로 길이를 다시 맞춘다.
@@ -30,3 +35,5 @@ new ResizeObserver(() => {
 
 // 개발 서버에서만 화면 확인용으로 노출한다. 배포 빌드에는 들어가지 않는다.
 if (import.meta.env.DEV) Object.assign(window, { __game: game });
+
+if (!trial) void startApp(game);

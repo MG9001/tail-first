@@ -21,3 +21,147 @@ canvas {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+#ui:empty {
+  display: none;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  color: #fff3dc;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.screen {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  display: flex;
+  padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background: #1f2a44;
+  touch-action: pan-y;
+}
+
+/* 멈춘 판과 끝난 판이 뒤에 살짝 보인다 */
+.screen-pause,
+.screen-result {
+  background: rgb(20 28 48 / 88%);
+}
+
+/* margin auto는 내용이 화면보다 길 때도 위쪽이 잘리지 않는다 */
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 360px;
+  margin: auto;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.title {
+  margin: 0 0 12px;
+  font-size: 30px;
+  line-height: 1.3;
+}
+
+.lead,
+.note {
+  margin: 0 0 20px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.score {
+  margin: 0 0 16px;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.new-best {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f28c38;
+}
+
+.warning {
+  padding: 10px 12px;
+  border: 2px solid #f28c38;
+  border-radius: 12px;
+}
+
+.records {
+  margin: 0 0 24px;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: #2c3a5c;
+}
+
+.record {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 17px;
+}
+
+.record dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.steps {
+  margin: 0 0 20px;
+  padding: 16px 16px 16px 40px;
+  border-radius: 16px;
+  background: #2c3a5c;
+  font-size: 18px;
+  line-height: 1.9;
+  text-align: left;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff3dc;
+  background: #4a5573;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.button:active {
+  opacity: 0.8;
+}
+
+.button-primary {
+  min-height: 76px;
+  font-size: 25px;
+  color: #141c30;
+  background: #f28c38;
+}
+
+.button-small {
+  font-size: 16px;
+  background: transparent;
+  border: 2px solid #4a5573;
+}
