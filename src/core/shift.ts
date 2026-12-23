@@ -214,7 +214,8 @@ function nextRegularAt(state: ShiftState, every: number, rules: ShiftRules): num
 function noticeRegular(state: ShiftState, rules: ShiftRules, rng: Rng): ShiftResult {
   if (rules.regularEvery === null || state.upcoming !== null) return { state, events: [] };
   const wait = nextRegularAt(state, rules.regularEvery, rules) - state.elapsed;
-  if (wait > BALANCE.regularFirst.noticeSec) return { state, events: [] };
+  // 한 프레임 늦게 알아채도 noticeSec이 온전히 남게 한다
+  if (wait > BALANCE.regularFirst.noticeSec + BALANCE.maxDeltaSec) return { state, events: [] };
 
   const open = rules.openFillings(state.score);
   const { regular, seen } = pickRegular(open, state.regularsSeen, rng);

@@ -192,7 +192,7 @@ export function livesLeft(state: ShiftState): number; // max(0, BALANCE.score.li
 
 `advanceShift` 처리 순서: ① `over`면 그대로 돌려준다 ② `clampDelta`를 한 번만 걸고 `elapsed`를 더한다 ③ 틀을 익힌다 ④ 자리 손님: `gotUnder`인 채 완성했고 `missCounted`가 아니면 misses +1과 `disappointed`(콤보는 건넬 때 이미 0), `servedFor`가 `extra.windowSec` 이상이면 자리를 비운다. 기다리는 손님은 인내심을 줄이고 0 이하가 되면 떠나며 misses +1, combo 0, `left`(`gotUnder`여도 1만). 변덕쟁이는 `changeAfterSec`에 한 번 판단한다 ⑤ `rules.isOver`면 `over: true`와 `over` 이벤트를 한 번 내고 끝낸다 ⑥ 단골 예고 ⑦ 도착(한 번에 한 명) ⑧ 빈자리에 앞에서부터 앉힌다(인내심은 이때의 `patienceSec(elapsed)`).
 
-예고 시각은 다음 알고리즘으로 구하고, `upcoming`이 null이고 `at - elapsed <= noticeSec`일 때 예고한다:
+예고 시각은 다음 알고리즘으로 구하고, `upcoming`이 null이고 `at - elapsed <= noticeSec + maxDeltaSec`(한 프레임 늦게 알아채도 8초가 남도록)일 때 예고한다:
 
 ```ts
 let at = Math.max(state.nextArrivalAt, state.elapsed);

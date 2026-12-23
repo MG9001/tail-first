@@ -136,6 +136,17 @@ describe("도착", () => {
   });
 });
 
+describe("영업이 무르익은 뒤의 주문", () => {
+  it("60초가 지나고 점수가 높으면 3개 주문과 나중에 열린 속도 나온다", () => {
+    const rules: ShiftRules = { ...PATIENT, arrivalSec: () => 1, regularEvery: null, queueMax: 300 };
+    const start = { ...createShift(rules), elapsed: 60, score: 700 };
+    const orders = run(start, 100, rules).state.queue.map((g) => g.order);
+    expect(Math.max(...orders.map(orderSize))).toBe(3);
+    const kinds = new Set(orders.flatMap((order) => Object.keys(order)));
+    expect([...kinds].sort()).toEqual([...SCORE_RULES.openFillings(700)].sort());
+  });
+});
+
 describe("떠나는 손님", () => {
   it.each([false, true])("인내심이 다하면 생명과 콤보를 잃고 번 돈은 남는다 (gotUnder %s)", (gotUnder) => {
     const leaving = customer(1, { patience: 0.05, given: 1, gotUnder });
@@ -180,6 +191,14 @@ describe("주문을 다 받은 손님", () => {
     expect(rest.state.misses).toBe(1);
   });
 
+  it("마지막 생명이면 실망한 뒤 바로 영업이 끝난다", () => {
+    const start = quiet({ misses: 2, seats: [served({ gotUnder: true }), null, null] });
+    const { state, events } = advanceShift(start, STEP, SCORE_RULES, seeded(1));
+    expect(events).toEqual([{ type: "disappointed", seat: 0 }, { type: "over" }]);
+    expect(state.over).toBe(true);
+    expect(livesLeft(state)).toBe(0);
+  });
+
   it("2초 뒤 자리를 비우고 생명은 그대로다", () => {
     const start = quiet({ seats: [served(), null, null] });
     expect(run(start, 1.8).state.seats[0]).not.toBeNull();
@@ -191,18 +210,21 @@ describe("주문을 다 받은 손님", () => {
 });
 
 describe("단골", () => {
-  it.each([
+  const intervals: [string, ShiftRules][] = [
     ["점수 모드 간격", SCORE_RULES],
     ["늘 4.5초 간격", { ...SCORE_RULES, arrivalSec: () => 4.5 }],
-  ])("다섯 번째마다 오고 8초 이상 전에 한 번 예고한다 (%s)", (_, rules) => {
+  ];
+  const frames = [1 / 120, 1 / 60, 1 / 30, 0.07, 0.1];
+  const cases = intervals.flatMap(([name, rules]) => frames.map((frame) => ({ name, rules, frame })));
+
+  it.each(cases)("다섯 번째마다 오고 8초 이상 전에 한 번 예고한다 ($name, 프레임 $frame 초)", ({ rules, frame }) => {
     const rng = seeded(3);
     const notices: { at: number; name: string; filling: string }[] = [];
     const visits: { at: number; guest: Guest }[] = [];
     let state: ShiftState = { ...createShift(rules), score: 1000 };
     while (state.arrivals < 10) {
       const before = state.arrivals;
-      // 1/16초는 2, 4.5, 8초를 오차 없이 나눈다. 나누어떨어지지 않는 프레임에서는 예고가 한 프레임까지 짧을 수 있다
-      const result = advanceShift({ ...state, seats: [null, null, null] }, 1 / 16, rules, rng);
+      const result = advanceShift({ ...state, seats: [null, null, null] }, frame, rules, rng);
       state = result.state;
       for (const e of result.events) {
         if (e.type === "regularNotice") notices.push({ at: state.elapsed, name: e.name, filling: e.filling });
@@ -215,7 +237,7 @@ describe("단골", () => {
     expect(notices).toHaveLength(2);
     regulars.forEach((visit, i) => {
       const notice = notices[i]!;
-      expect(visit.at - notice.at).toBeGreaterThanOrEqual(8);
+      expect(visit.at - notice.at).toBeGreaterThan(8 - 1e-6); // 시간을 더하며 생기는 오차만 허용한다
       expect(visit.at - notice.at).toBeLessThanOrEqual(8.5);
       expect(visit.guest.regular).toEqual({ name: notice.name, favorite: notice.filling });
       expect(visit.guest.order).toHaveProperty(notice.filling);
