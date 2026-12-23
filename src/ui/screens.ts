@@ -2,6 +2,8 @@ import type { RunResult } from "../storage/save";
 
 /** 영업 중에 연달아 누르던 손가락이 방금 뜬 화면의 단추를 누르지 않게 한다 */
 const OPEN_GUARD_MS = 400;
+/** 종료 화면은 한창 누르는 중에 갑자기 뜰 수 있어 더 오래 막는다 */
+const RESULT_GUARD_MS = 1000;
 
 type ButtonKind = "primary" | "secondary" | "small";
 
@@ -38,7 +40,13 @@ function table(rows: readonly (readonly [string, string])[]): HTMLElement {
 }
 
 /** 앞의 화면을 지우고 띄운다. 단추는 화면마다 한 번만 듣는다. */
-function show(name: string, title: string, body: HTMLElement[], buttons: ScreenButton[]): void {
+function show(
+  name: string,
+  title: string,
+  body: HTMLElement[],
+  buttons: ScreenButton[],
+  guardMs = OPEN_GUARD_MS,
+): void {
   const screen = el("section", `screen screen-${name}`);
   screen.setAttribute("aria-label", title);
   const shownAt = performance.now();
@@ -50,7 +58,7 @@ function show(name: string, title: string, body: HTMLElement[], buttons: ScreenB
     button.type = "button";
     // click은 손을 뗀 뒤에 오므로, 화면이 사라져도 같은 터치가 캔버스에 닿지 않는다
     button.addEventListener("click", () => {
-      if (used || performance.now() - shownAt < OPEN_GUARD_MS) return;
+      if (used || performance.now() - shownAt < guardMs) return;
       used = true;
       onPress();
     });
@@ -135,8 +143,14 @@ export function showResult(p: {
   ];
   if (p.isNewBest) body.unshift(el("p", "new-best", "새 최고 기록!"));
   if (!p.saved) body.push(el("p", "note warning", "이번 기록을 저장하지 못했어요"));
-  show("result", "오늘 장사 끝!", body, [
-    { label: "다시 하기", kind: "primary", onPress: p.onRetry },
-    { label: "처음으로", kind: "small", onPress: p.onHome },
-  ]);
+  show(
+    "result",
+    "오늘 장사 끝!",
+    body,
+    [
+      { label: "다시 하기", kind: "primary", onPress: p.onRetry },
+      { label: "처음으로", kind: "small", onPress: p.onHome },
+    ],
+    RESULT_GUARD_MS,
+  );
 }

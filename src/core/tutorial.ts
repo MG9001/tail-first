@@ -185,7 +185,8 @@ export function tutorialGuide(t: TutorialState): string {
   if (step === "takeOut" && (isBurnt(mold.front) || isBurnt(mold.back))) {
     return "까맣게 탔어요. 눌러서 치워요";
   }
-  if (step === "give" && t.shift.tray[0]?.grade === "light") {
+  // 건넬 때는 딱 좋은 것부터 나간다
+  if (step === "give" && !t.shift.tray.some((bun) => bun.grade === "perfect")) {
     return `조금 일렀지만 괜찮아요. ${GUIDES.give}`;
   }
   if (step === "pour" && t.failed) return reason(t.failed);

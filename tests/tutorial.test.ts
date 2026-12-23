@@ -189,6 +189,15 @@ describe("다시 굽기", () => {
     expect(tutorialGuide(t)).toBe("조금 일렀지만 괜찮아요. 손님을 눌러 건네요");
     expect(tutorialStep(tapTutorialSeat(t, middle))).toBe("done");
   });
+
+  it("딱 좋은 것이 함께 있으면 그것을 건네므로 일렀다고 하지 않는다", () => {
+    let t = tap(wait(bake(3, 3), 0.5));
+    t = tap(wait(t, 0.5));
+    t = tap(wait(t, 5));
+    t = tap(wait(t, 5));
+    expect(t.shift.tray.map((b) => b.grade)).toEqual(["light", "perfect"]);
+    expect(tutorialGuide(t)).toBe("손님을 눌러 건네요");
+  });
 });
 
 describe("tutorialTarget", () => {

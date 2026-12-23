@@ -20,7 +20,8 @@ const game = new Phaser.Game({
   height: height(),
   backgroundColor: "#1F2A44",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  input: { activePointers: 3 },
+  // 창의 입력까지 들으면 HTML 화면이 사라질 때 그 위의 손가락이 눌린 채로 남는다
+  input: { activePointers: 3, windowEvents: false },
   audio: { noAudio: true },
   scene: trial ? BakeScene : [],
 });
