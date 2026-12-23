@@ -13,7 +13,7 @@ import {
   type Grade,
   type Mold,
 } from "../core/baking";
-import { COLOR, bakeColor, bun, gradedBun, panel, stamp } from "./draw";
+import { COLOR, drawMold, gradedBun, panel, stamp } from "./draw";
 import { MODES, VIEW_WIDTH, contains, createLayout, type Layout, type Rect } from "./view";
 import { PIXEL_RATIO } from "./pixelRatio";
 
@@ -166,7 +166,7 @@ export class BakeScene extends Phaser.Scene {
   private draw(): void {
     const g = this.g.clear();
     this.layout.modes.forEach((r, i) => panel(g, r, i === this.modeIndex ? COLOR.brown : COLOR.panel));
-    this.layout.molds.forEach((r, i) => this.drawMold(r, this.molds[i]!));
+    this.layout.molds.forEach((r, i) => drawMold(g, r, this.molds[i]!, PERFECT_TO));
 
     panel(g, this.layout.tray, COLOR.iron);
     this.layout.traySlots.forEach((r, i) => {
@@ -187,29 +187,5 @@ export class BakeScene extends Phaser.Scene {
       stamp(g, r.x + r.w / 2, r.y + 23, 26, id);
     });
     panel(g, this.layout.clear, COLOR.panel);
-  }
-
-  private drawMold(r: Rect, mold: Mold): void {
-    const g = this.g;
-    const x = r.x + r.w / 2;
-    const y = r.y + r.h / 2;
-    const width = Math.min(r.w * 0.86, r.h * 1.45);
-
-    panel(g, r, COLOR.iron);
-    if (mold.phase === "empty") {
-      bun(g, x, y, width, COLOR.panel);
-      return;
-    }
-    if (mold.phase === "battered") {
-      bun(g, x, y, width, COLOR.cream);
-      return;
-    }
-
-    // 지금 익는 면을 크게 보여 준다. 뒤집으면 좌우가 바뀌고, 먼저 익힌 앞면 색은 아래 테두리로 남는다.
-    const flipped = mold.phase === "cookingBack";
-    const facing = flipped ? -1 : 1;
-    if (flipped) bun(g, x, y + width * 0.07, width, bakeColor(mold.front, PERFECT_TO), facing);
-    bun(g, x, y, width, bakeColor(flipped ? mold.back : mold.front, PERFECT_TO), facing);
-    stamp(g, x - width * 0.06 * facing, y, width * 0.24, mold.filling!);
   }
 }

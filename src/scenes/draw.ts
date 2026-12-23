@@ -1,9 +1,9 @@
 import type Phaser from "phaser";
 import { BALANCE, type FillingId } from "../config/balance";
-import type { Grade } from "../core/baking";
+import type { Grade, Mold } from "../core/baking";
 import type { Rect } from "./view";
 
-type G = Phaser.GameObjects.Graphics;
+export type G = Phaser.GameObjects.Graphics;
 
 export const COLOR = {
   night: 0x1f2a44,
@@ -90,6 +90,30 @@ export function gradedBun(
   stamp(g, x - width * 0.06, y, width * 0.3, filling);
 }
 
+/** 틀 한 칸과 그 안의 붕어빵. perfectTo부터 탄 색이다. */
+export function drawMold(g: G, r: Rect, mold: Mold, perfectTo: number): void {
+  const x = r.x + r.w / 2;
+  const y = r.y + r.h / 2;
+  const width = Math.min(r.w * 0.86, r.h * 1.45);
+
+  panel(g, r, COLOR.iron);
+  if (mold.phase === "empty") {
+    bun(g, x, y, width, COLOR.panel);
+    return;
+  }
+  if (mold.phase === "battered") {
+    bun(g, x, y, width, COLOR.cream);
+    return;
+  }
+
+  // 지금 익는 면을 크게 보여 준다. 뒤집으면 좌우가 바뀌고, 먼저 익힌 앞면 색은 아래 테두리로 남는다.
+  const flipped = mold.phase === "cookingBack";
+  const facing = flipped ? -1 : 1;
+  if (flipped) bun(g, x, y + width * 0.07, width, bakeColor(mold.front, perfectTo), facing);
+  bun(g, x, y, width, bakeColor(flipped ? mold.back : mold.front, perfectTo), facing);
+  stamp(g, x - width * 0.06 * facing, y, width * 0.24, mold.filling!);
+}
+
 /** 속재료 무늬. 색을 구분하지 못해도 모양으로 알 수 있어야 한다. */
 export function stamp(g: G, x: number, y: number, size: number, filling: FillingId): void {
   const r = size / 2;
@@ -123,7 +147,7 @@ export function stamp(g: G, x: number, y: number, size: number, filling: Filling
   }
 }
 
-function star(x: number, y: number, radius: number): Phaser.Math.Vector2[] {
+export function star(x: number, y: number, radius: number): Phaser.Math.Vector2[] {
   return Array.from({ length: 10 }, (_, i) => {
     const length = i % 2 === 0 ? radius : radius * 0.45;
     const angle = (i * Math.PI) / 5 - Math.PI / 2;

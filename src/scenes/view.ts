@@ -58,9 +58,10 @@ export interface Layout {
 const MARGIN = 10;
 const GAP = 8;
 
-function row(count: number, area: Rect): Rect[] {
-  const w = (area.w - GAP * (count - 1)) / count;
-  return Array.from({ length: count }, (_, i) => ({ x: area.x + i * (w + GAP), y: area.y, w, h: area.h }));
+/** area를 같은 폭으로 나눈 한 줄 */
+export function row(count: number, area: Rect, gap = GAP): Rect[] {
+  const w = (area.w - gap * (count - 1)) / count;
+  return Array.from({ length: count }, (_, i) => ({ x: area.x + i * (w + gap), y: area.y, w, h: area.h }));
 }
 
 export function createLayout(height: number, mode: TrialMode, fillingCount: number): Layout {

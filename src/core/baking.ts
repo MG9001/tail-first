@@ -21,7 +21,8 @@ export type TakeOutResult =
   | { kind: "tray"; mold: Mold; bun: Bun }
   | { kind: "burnt" | "trayFull" | "notReady"; mold: Mold };
 
-const WORST_FIRST: readonly Grade[] = ["burnt", "under", "light", "perfect"];
+/** 나쁜 판정부터 */
+export const WORST_FIRST: readonly Grade[] = ["burnt", "under", "light", "perfect"];
 
 export const createMold = (): Mold => ({
   phase: "empty",

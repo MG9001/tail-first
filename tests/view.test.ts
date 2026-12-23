@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE } from "../src/config/balance";
 import { bakeColor } from "../src/scenes/draw";
-import { MODES, VIEW_WIDTH, createLayout, viewHeightFor } from "../src/scenes/view";
-
-const PHONES = [
-  [360, 560],
-  [360, 640],
-  [360, 800],
-  [390, 664],
-  [390, 844],
-  [430, 932],
-] as const;
+import { MODES, VIEW_WIDTH, createLayout } from "../src/scenes/view";
+import { PHONES, phoneView } from "./phones";
 
 describe("화면 배치", () => {
   for (const [width, height] of PHONES) {
     for (const mode of MODES) {
       it(`${width}x${height} ${mode.label}: 단추가 48px 이상이고 겹치지 않는다`, () => {
-        const viewHeight = viewHeightFor(width, height);
-        const scale = Math.min(width / VIEW_WIDTH, height / viewHeight);
+        const { viewHeight, scale } = phoneView(width, height);
         const layout = createLayout(viewHeight, mode, BALANCE.fillings.length);
         const buttons = [...layout.modes, ...layout.molds, ...layout.fillings, layout.clear];
         for (const r of buttons) {
