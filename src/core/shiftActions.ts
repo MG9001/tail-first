@@ -1,0 +1,169 @@
+import { BALANCE, type FillingId } from "../config/balance";
+import { fill, flip, isTapGuarded, pour, takeOut, type Bun, type Mold } from "./baking";
+import { orderKinds, orderSize } from "./orders";
+import { bunPrice, completionPay } from "./scoring";
+import type { Customer, ShiftEvent, ShiftResult, ShiftRules, ShiftState } from "./shift";
+
+const HAND_FIRST: readonly Bun["grade"][] = ["perfect", "light", "under"];
+const EXTRA_FIRST: readonly Bun["grade"][] = ["light", "perfect"]; // 덤으로 under는 주지 않는다
+const DISCARD_FIRST: readonly Bun["grade"][] = ["under", "light", "perfect"];
+
+/** 알릴 일이 없는 결과. 받은 state를 그대로 넣으면 무시한 누르기다 */
+/** 알릴 일이 없는 결과. 할 일이 없으면 받은 state를 그대로 넣는다 */
+const silent = (state: ShiftState): ShiftResult => ({ state, events: [] });
+
+/** grades에 적힌 순서로, 같은 판정이면 먼저 놓인 것을 찾는다. 없으면 -1 */
+function findBun(
+  tray: readonly Bun[],
+  kinds: readonly FillingId[],
+  grades: readonly Bun["grade"][],
+): number {
+  for (const grade of grades) {
+    const index = tray.findIndex((bun) => bun.grade === grade && kinds.includes(bun.filling));
+    if (index >= 0) return index;
+  }
+  return -1;
+}
+
+const removeAt = (tray: readonly Bun[], index: number): Bun[] => tray.filter((_, i) => i !== index);
+
+/** 틀을 누를 때마다 반죽, 속, 뒤집기, 꺼내기로 나아간다. filling은 지금 고른 속이다. */
+export function tapMold(
+  state: ShiftState,
+  index: number,
+  filling: FillingId | null,
+  rules: ShiftRules,
+): ShiftResult {
+  const mold = state.molds[index];
+  if (state.over || mold === undefined || isTapGuarded(mold)) return silent(state);
+  const put = (next: Mold): ShiftState => ({
+    ...state,
+    molds: state.molds.map((m, i) => (i === index ? next : m)),
+  });
+
+  switch (mold.phase) {
+    case "empty":
+      return silent(put(pour(mold)));
+    case "battered":
+      if (filling === null || !rules.openFillings(state.score).includes(filling)) {
+        return silent(state);
+      }
+      return silent(put(fill(mold, filling)));
+    case "cookingFront":
+      return silent(put(flip(mold)));
+    case "cookingBack": {
+      const out = takeOut(mold, state.tray.length, rules.trayCapacity, rules.perfectTo);
+      if (out.kind === "notReady") return silent(state);
+      if (out.kind === "trayFull") return { state, events: [{ type: "trayFull", mold: index }] };
+      const tray = out.kind === "tray" ? [...state.tray, out.bun] : state.tray;
+      const grade = out.kind === "tray" ? out.bun.grade : "burnt";
+      return {
+        state: { ...put(out.mold), tray },
+        events: [{ type: "baked", mold: index, grade }],
+      };
+    }
+  }
+}
+
+/** 단골 보너스 때문에 바로 떠나지는 않게 조금은 남긴다. */
+function losePatience(customer: Customer): Customer {
+  const { othersPatienceLossSec, minPatienceLeftSec } = BALANCE.regularFirst;
+  const { patience } = customer;
+  const lowered = Math.max(patience - othersPatienceLossSec, minPatienceLeftSec);
+  return { ...customer, patience: Math.min(patience, lowered) };
+}
+
+/** 하나를 건네고 값을 받는다. 주문이 다 차면 온기, 콤보, 다른 손님의 인내심 순서로 처리한다. */
+function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftRules): ShiftResult {
+  const index = findBun(state.tray, orderKinds(customer.remaining), HAND_FIRST);
+  const bun = state.tray[index];
+  if (bun === undefined) return silent(state);
+
+  const { [bun.filling]: left = 0, ...others } = customer.remaining;
+  const remaining = left > 1 ? { ...others, [bun.filling]: left - 1 } : others;
+  const completed = orderSize(remaining) === 0;
+  const given: Customer = {
+    ...customer,
+    remaining,
+    given: customer.given + 1,
+    gotUnder: customer.gotUnder || bun.grade === "under",
+    allPerfect: customer.allPerfect && bun.grade === "perfect",
+    servedFor: completed ? 0 : null,
+  };
+
+  let combo = bun.grade === "under" ? 0 : state.combo;
+  let amount = bunPrice(bun.filling, bun.grade);
+  let seats = state.seats.map((c, i) => (i === seat ? given : c));
+  const events: ShiftEvent[] = [];
+
+  if (completed) {
+    if (given.allPerfect) combo += 1;
+    const pay = completionPay({
+      size: orderSize(given.order),
+      gotUnder: given.gotUnder,
+      allPerfect: given.allPerfect,
+      combo,
+      regularInTime: given.regular !== null && given.seatedFor <= rules.regularBonusWithinSec,
+      hasty: given.trait === "hasty",
+    });
+    amount += pay.order + pay.combo + pay.regular + pay.tip;
+    const regularBonus = pay.regular > 0;
+    if (regularBonus) {
+      seats = seats.map((c) =>
+        c !== null && c.servedFor === null && c.seatOrder < given.seatOrder ? losePatience(c) : c,
+      );
+    }
+    events.push({ type: "completed", seat, combo, regularBonus });
+  }
+
+  const score = state.score + amount;
+  const before = rules.openFillings(state.score);
+  for (const filling of rules.openFillings(score)) {
+    if (!before.includes(filling)) events.push({ type: "unlocked", filling });
+  }
+  return {
+    state: {
+      ...state,
+      tray: removeAt(state.tray, index),
+      seats,
+      score,
+      combo,
+      maxCombo: Math.max(state.maxCombo, combo),
+    },
+    events: [{ type: "paid", seat, amount }, ...events],
+  };
+}
+
+/** 주문을 다 받은 손님에게 덤을 주고 보낸다. 기다리는 다른 손님의 인내심이 늘어난다. */
+function giveExtra(state: ShiftState, seat: number, customer: Customer): ShiftResult {
+  const index = findBun(state.tray, orderKinds(customer.order), EXTRA_FIRST);
+  if (index < 0) return silent(state);
+  const rate = customer.trait === "chatty" ? BALANCE.traits.chatty.extraGainRate : 1;
+  const gain = BALANCE.extra.othersPatienceGainSec * rate;
+  const seats = state.seats.map((c, i) => {
+    if (i === seat) return null;
+    if (c === null || c.servedFor !== null) return c;
+    return { ...c, patience: Math.min(c.patience + gain, c.patienceMax) };
+  });
+  return {
+    state: { ...state, tray: removeAt(state.tray, index), seats },
+    events: [{ type: "extra", seat }],
+  };
+}
+
+/** 기다리는 손님이면 하나 건네고, 다 받은 손님이면 덤을 준다. */
+export function tapSeat(state: ShiftState, seat: number, rules: ShiftRules): ShiftResult {
+  const customer = state.seats[seat];
+  if (state.over || customer === null || customer === undefined) return silent(state);
+  if (customer.servedFor === null) return hand(state, seat, customer, rules);
+  // 연달아 건네다 실수로 덤까지 주지 않게 한다
+  if (customer.servedFor < BALANCE.extra.guardSec) return silent(state);
+  return giveExtra(state, seat, customer);
+}
+
+/** 고른 종류에서 판정이 나쁜 것부터 하나 버린다. */
+export function discardBun(state: ShiftState, filling: FillingId): ShiftResult {
+  const index = findBun(state.tray, [filling], DISCARD_FIRST);
+  if (state.over || index < 0) return silent(state);
+  return silent({ ...state, tray: removeAt(state.tray, index) });
+}

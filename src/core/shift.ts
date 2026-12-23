@@ -11,6 +11,8 @@ import {
   type TraitId,
 } from "./orders";
 
+export { discardBun, tapMold, tapSeat } from "./shiftActions";
+
 /** 모드가 정하는 값. elapsed는 영업 시작부터 흐른 시간(초)이다. */
 export interface ShiftRules {
   readonly moldCount: number;
