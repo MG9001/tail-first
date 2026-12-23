@@ -49,8 +49,8 @@ export const BALANCE = {
     tray: 12,
   },
   regularFirst: { noticeSec: 8, bonusWithinSec: 10, bonusPerItem: 5, othersPatienceLossSec: 3, minPatienceLeftSec: 1 },
-  bonus: { perfect: 3, orderComplete: 2 },
-  combo: [{ from: 3, bonus: 3 }, { from: 6, bonus: 5 }], // 연속 완료한 손님 수, 손님당 보너스
+  bonus: { perfect: 6, orderComplete: 2 },
+  combo: [{ from: 3, bonus: 3 }, { from: 6, bonus: 5 }], // 모두 perfect로 연속 완료한 손님 수, 손님당 보너스
   extra: { guardSec: 0.4, windowSec: 2, othersPatienceGainSec: 3 }, // 덤
   traits: {
     countByDay: [{ fromDay: 5, count: 2 }, { fromDay: 8, count: 3 }, { fromDay: 11, count: 4 }],
