@@ -120,6 +120,15 @@ describe("진행", () => {
     );
   });
 
+  it("앞면이 탄 채로 뒤집으면 뒷면을 기다리지 않고 치우게 한다", () => {
+    const t = withMold("cookingBack", BALANCE.doneness.perfectTo, 0);
+    expect(tutorialStep(t)).toBe("takeOut");
+    expect(tutorialGuide(t)).toBe("까맣게 탔어요. 눌러서 치워요");
+    const removed = tap(wait(t, 0.5));
+    expect(removed.failed).toEqual({ grade: "burnt", side: "front" });
+    expect(tutorialStep(removed)).toBe("pour");
+  });
+
   it("오래 기다려도 손님은 그대로이고 다른 손님이 오지 않는다", () => {
     const t = wait(createTutorial(), 60);
     expect(t.shift).toMatchObject({ misses: 0, over: false, arrivals: 1, queue: [] });
@@ -147,7 +156,7 @@ describe("다시 굽기", () => {
     expect(t.failed).toEqual({ grade: "under", side });
     expect(tutorialStep(t)).toBe("pour");
     expect(tutorialGuide(t)).toBe(
-      `${word} 덜 익었어요. 갈색까지 기다려요. 다시 반죽부터! 빈 틀을 눌러 반죽을 부어요`,
+      `${word} 덜 익었어요. 갈색까지 기다려요. 다시 반죽부터!`,
     );
   });
 
@@ -162,7 +171,7 @@ describe("다시 굽기", () => {
     expect(t.failed).toEqual({ grade: "burnt", side });
     expect(tutorialStep(t)).toBe("pour");
     expect(tutorialGuide(t)).toBe(
-      "너무 오래 두면 타요. 갈색일 때 눌러요. 다시 반죽부터! 빈 틀을 눌러 반죽을 부어요",
+      "너무 오래 두면 타요. 갈색일 때 눌러요. 다시 반죽부터!",
     );
   });
 

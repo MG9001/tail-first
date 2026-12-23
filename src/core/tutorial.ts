@@ -106,6 +106,9 @@ export function tapTutorialSeat(t: TutorialState, seat: number): TutorialState {
   return state === t.shift ? t : { ...t, shift: state };
 }
 
+const isBurnt = (doneness: number): boolean =>
+  judgeSide(doneness, TUTORIAL_RULES.perfectTo) === "burnt";
+
 export function tutorialStep({ shift, filling }: TutorialState): TutorialStep {
   const customer = shift.seats[SEAT];
   if (!customer || customer.servedFor !== null) return "done";
@@ -121,7 +124,8 @@ export function tutorialStep({ shift, filling }: TutorialState): TutorialStep {
     case "cookingFront":
       return mold.front < perfectFrom ? "waitFront" : "flip";
     case "cookingBack":
-      return mold.back < perfectFrom ? "waitBack" : "takeOut";
+      // 앞면이 탔으면 이미 버릴 것이라 뒷면을 기다리게 하지 않는다
+      return mold.back < perfectFrom && !isBurnt(mold.front) ? "waitBack" : "takeOut";
   }
 }
 
@@ -152,13 +156,14 @@ const reason = ({ grade, side }: Failure): string =>
 export function tutorialGuide(t: TutorialState): string {
   const step = tutorialStep(t);
   const mold = t.shift.molds[TUTORIAL_MOLD]!;
-  const burnt = (side: number) => judgeSide(side, TUTORIAL_RULES.perfectTo) === "burnt";
 
-  if (step === "flip" && burnt(mold.front)) return "까맣게 탔어요. 눌러서 뒤집어요";
-  if (step === "takeOut" && burnt(mold.back)) return "까맣게 탔어요. 눌러서 치워요";
+  if (step === "flip" && isBurnt(mold.front)) return "까맣게 탔어요. 눌러서 뒤집어요";
+  if (step === "takeOut" && (isBurnt(mold.front) || isBurnt(mold.back))) {
+    return "까맣게 탔어요. 눌러서 치워요";
+  }
   if (step === "give" && t.shift.tray[0]?.grade === "light") {
     return `조금 일렀지만 괜찮아요. ${GUIDES.give}`;
   }
-  if (step === "pour" && t.failed) return `${reason(t.failed)} ${GUIDES.pour}`;
+  if (step === "pour" && t.failed) return reason(t.failed);
   return GUIDES[step];
 }
