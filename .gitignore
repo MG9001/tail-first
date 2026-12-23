@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+
+# 가족 수첩과 비밀 값은 저장소에 넣지 않는다
+*수첩*.json
+.env*
+*.local
+.claude/settings.local.json
