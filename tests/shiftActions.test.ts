@@ -261,6 +261,16 @@ describe("단골 먼저", () => {
     expect(state.queue).toBe(queue);
   });
 
+  it("먼저 섰는지는 도착 순번이 아니라 자리에 선 순서로 본다", () => {
+    // 단골(5번)은 줄에서 앞질러 먼저 섰고, 4번은 먼저 왔지만 나중에 섰다
+    const passed = customer(4, { seatOrder: 5 });
+    const before = customer(6, { seatOrder: 3 });
+    const start = shift({ tray: [PERFECT], seats: [regular({ seatOrder: 4 }), passed, before] });
+    const { seats } = seatTap(start).state;
+    expect(seats[1]!.patience).toBe(25);
+    expect(seats[2]!.patience).toBe(22);
+  });
+
   it.each([
     [4, 1],
     [2, 1],

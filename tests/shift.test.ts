@@ -302,6 +302,24 @@ describe("성격", () => {
     expect(arriveAt(45).trait).toBe("hasty");
   });
 
+  it.each([
+    ["점수 모드의 20%", SCORE_RULES.traitChance, 0.2],
+    ["0이면 없음", 0, 0],
+  ])("일반 손님에게 붙는 비율은 규칙을 따른다 (%s)", (_, traitChance, expected) => {
+    const rules: ShiftRules = {
+      ...PATIENT,
+      traitChance,
+      arrivalSec: () => STEP / 2,
+      regularEvery: null,
+      queueMax: Infinity,
+    };
+    const start = { ...createShift(rules), elapsed: 120 };
+    const { queue } = run(start, 300, rules).state;
+    expect(queue.length).toBeGreaterThan(2500);
+    const share = queue.filter((g) => g.trait !== null).length / queue.length;
+    expect(Math.abs(share - expected)).toBeLessThanOrEqual(expected * 0.15);
+  });
+
   it("단골에게는 붙지 않는다", () => {
     const visit = arriveAt(200, { arrivals: 4, upcoming: { regular: DALLAE, order: { redbean: 1 } } });
     expect(visit).toMatchObject({ regular: DALLAE, trait: null });

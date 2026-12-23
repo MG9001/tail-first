@@ -50,6 +50,15 @@ describe("createOrder", () => {
     }
   });
 
+  it("3개를 섞으면 먼저 고른 속이 1개일 때와 2개일 때가 반반이다", () => {
+    const mixed = many(4000, OPEN, "custard").filter(
+      (o) => orderSize(o) === 3 && orderKinds(o).length === 2,
+    );
+    expect(mixed.length).toBeGreaterThan(500);
+    const one = mixed.filter((o) => o.custard === 1).length;
+    expect(Math.abs(one / mixed.length - 0.5)).toBeLessThan(0.07);
+  });
+
   it("열린 속이 하나면 늘 한 종류다", () => {
     for (const order of many(500, ["redbean"])) expect(orderKinds(order)).toEqual(["redbean"]);
   });
