@@ -59,21 +59,26 @@ export function indexedDbBackend(): SaveBackend {
 
 export interface SaveStore {
   load(): Promise<SaveData>;
-  /** 성공 여부. 던지지 않는다 */
+  /** 성공 여부. 던지지 않는다. 읽기에 실패한 뒤에는 쓰지 않고 false */
   save(data: SaveData): Promise<boolean>;
 }
 
 export function createStore(backend: SaveBackend): SaveStore {
   let last: Promise<unknown> = Promise.resolve();
+  // 읽지 못한 기록을 기본값으로 덮어쓰지 않으려고, 읽기에 실패하면 쓰기를 막는다
+  let unreadable = false;
   return {
     async load() {
       try {
-        return parseSave(await backend.read());
+        // 잠깐의 실패일 수 있어 한 번 더 읽는다
+        return parseSave(await backend.read().catch(() => backend.read()));
       } catch {
+        unreadable = true;
         return createSave();
       }
     },
     save(data) {
+      if (unreadable) return Promise.resolve(false);
       // 앞의 쓰기가 끝난 뒤에 써야 마지막 값이 남는다
       const result = last
         .then(() => backend.write(data))

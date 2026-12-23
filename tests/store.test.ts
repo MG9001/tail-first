@@ -34,6 +34,36 @@ describe("createStore", () => {
     expect(await createStore(backend).load()).toEqual(createSave());
   });
 
+  it("읽기가 두 번 실패하면 그 뒤로는 저장하지 않는다", async () => {
+    const memory = memoryBackend();
+    await memory.write(withWallet(50));
+    let failures = 2;
+    const write = vi.fn(memory.write);
+    const store = createStore({
+      read: () => (failures-- > 0 ? Promise.reject(new Error("막힘")) : memory.read()),
+      write,
+    });
+
+    expect(await store.load()).toEqual(createSave());
+    expect(await store.save(withWallet(1))).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    expect(await memory.read()).toEqual(withWallet(50));
+  });
+
+  it("읽기가 한 번만 실패하면 다시 읽고, 저장도 된다", async () => {
+    const memory = memoryBackend();
+    await memory.write(withWallet(50));
+    let failures = 1;
+    const store = createStore({
+      read: () => (failures-- > 0 ? Promise.reject(new Error("막힘")) : memory.read()),
+      write: memory.write,
+    });
+
+    expect(await store.load()).toEqual(withWallet(50));
+    expect(await store.save(withWallet(60))).toBe(true);
+    expect(await memory.read()).toEqual(withWallet(60));
+  });
+
   it("쓰기가 실패하면 false이고, 다음 저장은 된다", async () => {
     const memory = memoryBackend();
     let fail = true;
