@@ -53,7 +53,7 @@ export const BALANCE = {
   maxDeltaSec: 0.1, // 멈췄다 돌아와도 한 번에 이만큼만 흐른다
   tapGuardSec: { battered: 0.2, cooking: 0.4 }, // 같은 틀을 연달아 눌러 생기는 실수를 막는다
   tray: { initial: 8, upgraded: 12 },
-  customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2 },
+  customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2, mixedChance: 0.5 }, // mixedChance는 2개 이상 주문이 두 종류를 섞을 확률
   // 14일 모드의 일차별 난이도. patience는 초, regulars는 손님 수에 포함되는 단골 방문 수
   days: [
     { day: 1, lengthSec: 75, customers: 6, orderMax: 2, patienceSec: 25, regulars: 1, target: 100 },
@@ -103,7 +103,7 @@ export const BALANCE = {
   traits: {
     countByDay: [{ fromDay: 5, count: 2 }, { fromDay: 8, count: 3 }, { fromDay: 11, count: 4 }],
     hasty: { unlockDay: 5, unlockSec: 40, patienceRate: 0.7, tip: 4 },
-    fickle: { unlockDay: 8, unlockSec: 80, changeAfterSec: 5, patienceGainSec: 5 },
+    fickle: { unlockDay: 8, unlockSec: 80, changeAfterSec: 5, warnFromSec: 3, patienceGainSec: 5 },
     chatty: { unlockDay: 11, unlockSec: 120, extraGainRate: 2 },
   },
   undercookedPriceRate: 0.5,
