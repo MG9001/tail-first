@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyRun,
   createSave,
-  finishTutorial,
+  finishTutorial, keepRegulars,
   parseSave,
   type SaveData,
 } from "../src/storage/save";
@@ -127,5 +127,12 @@ describe("applyRun", () => {
     });
     expect(applyRun(after, { score: 120, combo: 2 }).best.normal).toEqual({ score: 120, combo: 7 });
     expect(full).toEqual(before);
+  });
+});
+
+describe("keepRegulars", () => {
+  it("수첩에 없는 단골의 기록만 지운다", () => {
+    const save = { ...createSave(), wallet: 5, perfectByRegular: { a: 3, b: 4 } };
+    expect(keepRegulars(save, ["b", "c"])).toEqual({ ...save, perfectByRegular: { b: 4 } });
   });
 });

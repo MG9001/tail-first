@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createPack } from "../src/core/pack";
 import { createSave, type SaveData } from "../src/storage/save";
-import { createStore, indexedDbBackend } from "../src/storage/store";
+import { createPackStore, createStore, indexedDbBackend } from "../src/storage/store";
 
 /** 지갑을 정해진 값으로 바꾸는 저장 */
 const setWallet =
@@ -251,5 +252,28 @@ describe("indexedDbBackend", () => {
     });
 
     await expect(indexedDbBackend().read(signal)).rejects.toThrow("사생활 보호 모드");
+  });
+});
+
+describe("createPackStore", () => {
+  it("저장한 적이 없으면 빈 수첩이고, 바꾼 수첩을 다시 읽는다", async () => {
+    let stored: unknown;
+    const backend = {
+      read: async () => stored,
+      update: async <T>(change: (raw: unknown) => T) => {
+        const next = change(stored);
+        stored = structuredClone(next);
+        return next;
+      },
+    };
+    const store = createPackStore(backend);
+    expect(await store.load()).toEqual(createPack());
+
+    const named = { ...createPack(), secretFillingName: "김치" };
+    expect(await store.update((pack) => ({ ...pack, secretFillingName: "김치" }))).toEqual({
+      data: named,
+      saved: true,
+    });
+    expect(await createPackStore(backend).load()).toEqual(named);
   });
 });

@@ -151,3 +151,9 @@ export function applyRun(save: SaveData, run: RunResult): SaveData {
     },
   };
 }
+
+/** 수첩에서 지운 단골의 기록을 지운다. ids는 수첩에 남은 단골이다 */
+export function keepRegulars(save: SaveData, ids: readonly string[]): SaveData {
+  const kept = Object.entries(save.perfectByRegular).filter(([id]) => ids.includes(id));
+  return { ...save, perfectByRegular: Object.fromEntries(kept) };
+}

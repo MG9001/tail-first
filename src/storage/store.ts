@@ -1,10 +1,11 @@
-import { createSave, parseSave, type SaveData } from "./save";
+import { readPack, type RegularPack } from "../core/pack";
+import { parseSave, type SaveData } from "./save";
 
 /** signal이 끊기면 기다리는 쪽이 포기한 것이니, 아직 시작하지 않은 일은 하지 않는다 */
-export interface SaveBackend {
+export interface SaveBackend<T = SaveData> {
   read(signal: AbortSignal): Promise<unknown>;
   /** 지금 저장된 값을 읽어 change의 결과로 바꾼다. 그 사이에 다른 창이 끼어들지 못한다 */
-  update(change: (raw: unknown) => SaveData, signal: AbortSignal): Promise<SaveData>;
+  update(change: (raw: unknown) => T, signal: AbortSignal): Promise<T>;
 }
 
 /** 저장소가 답하지 않아도 게임이 멈추지 않게 읽기와 쓰기를 각각 이만큼만 기다린다 */
@@ -12,7 +13,8 @@ const LIMIT_MS = 3000;
 
 const DB_NAME = "tail-first";
 const STORE = "save";
-const KEY = "main";
+/** 기록과 수첩은 따로 저장한다 */
+type SaveKey = "main" | "pack";
 
 function openDb(signal: AbortSignal): Promise<IDBDatabase> {
   // indexedDB가 없거나 open이 던지면 약속이 거부된다
@@ -57,19 +59,19 @@ async function transact<T>(
   }
 }
 
-export function indexedDbBackend(): SaveBackend {
+export function indexedDbBackend<T = SaveData>(key: SaveKey = "main"): SaveBackend<T> {
   return {
     read: (signal) =>
       transact<unknown>(signal, "readonly", (store, setResult) => {
-        const request = store.get(KEY);
+        const request = store.get(key);
         request.onsuccess = () => setResult(request.result);
       }),
     update: (change, signal) =>
-      transact<SaveData>(signal, "readwrite", (store, setResult) => {
-        const request = store.get(KEY);
+      transact<T>(signal, "readwrite", (store, setResult) => {
+        const request = store.get(key);
         request.onsuccess = () => {
           const next = change(request.result);
-          store.put(next, KEY);
+          store.put(next, key);
           setResult(next);
         };
       }),
@@ -77,18 +79,18 @@ export function indexedDbBackend(): SaveBackend {
 }
 
 /** 저장된 기록에 이번 일을 더한다. 다시 불릴 수 있어 받은 값만으로 계산한다 */
-export type SaveChange = (save: SaveData) => SaveData;
+export type SaveChange<T = SaveData> = (saved: T) => T;
 
-export interface SaveOutcome {
+export interface SaveOutcome<T = SaveData> {
   /** 바뀐 뒤의 기록. 저장하지 못했어도 이번 일은 들어 있다 */
-  readonly data: SaveData;
+  readonly data: T;
   readonly saved: boolean;
 }
 
-export interface SaveStore {
-  load(): Promise<SaveData>;
+export interface SaveStore<T = SaveData> {
+  load(): Promise<T>;
   /** 던지지 않는다. 읽기에 실패했거나 쓰기가 제때 안 끝난 뒤에는 쓰지 않고 saved가 false */
-  update(change: SaveChange): Promise<SaveOutcome>;
+  update(change: SaveChange<T>): Promise<SaveOutcome<T>>;
 }
 
 /** run이 limitMs 안에 끝나지 않으면 limit을 끊고 거부한다 */
@@ -110,23 +112,29 @@ function withLimit<T>(
   });
 }
 
-export function createStore(backend: SaveBackend, limitMs = LIMIT_MS): SaveStore {
+export const createStore = (backend: SaveBackend): SaveStore => openStore(backend, parseSave);
+
+export const createPackStore = (backend: SaveBackend<RegularPack>): SaveStore<RegularPack> =>
+  openStore(backend, readPack);
+
+/** parse는 던지지 않고, 저장한 적이 없으면(undefined) 기본값을 준다 */
+function openStore<T>(backend: SaveBackend<T>, parse: (raw: unknown) => T): SaveStore<T> {
   let last: Promise<unknown> = Promise.resolve();
   // 읽지 못한 기록을 기본값으로 덮거나, 늦게 끝난 옛 쓰기가 새 기록을 덮지 않게
   // 읽기에 실패하거나 쓰기가 제때 안 끝나면 이 실행 동안 더 쓰지 않는다
   let closed = false;
-  let current = createSave();
+  let current = parse(undefined);
   /** 아직 저장하지 못한 일. 다음 저장 때 함께 넣는다 */
-  let pending: SaveChange[] = [];
+  let pending: SaveChange<T>[] = [];
 
-  const write = async (change: SaveChange): Promise<SaveOutcome> => {
+  const write = async (change: SaveChange<T>): Promise<SaveOutcome<T>> => {
     const limit = new AbortController();
     if (!closed) {
       pending.push(change);
       // 다른 창이 그 사이 저장한 기록을 지우지 않게, 지금 저장된 값에 이어서 바꾼다
-      const applyAll = (raw: unknown) => pending.reduce((data, next) => next(data), parseSave(raw));
+      const applyAll = (raw: unknown) => pending.reduce((data, next) => next(data), parse(raw));
       try {
-        current = await withLimit(limitMs, limit, () => backend.update(applyAll, limit.signal));
+        current = await withLimit(LIMIT_MS, limit, () => backend.update(applyAll, limit.signal));
         pending = [];
         return { data: current, saved: true };
       } catch {
@@ -144,13 +152,13 @@ export function createStore(backend: SaveBackend, limitMs = LIMIT_MS): SaveStore
       const read = () => backend.read(signal);
       try {
         // 잠깐의 실패일 수 있어 한 번 더 읽는다. 이미 포기했으면 읽지 않는다
-        const raw = await withLimit(limitMs, limit, () =>
+        const raw = await withLimit(LIMIT_MS, limit, () =>
           read().catch((error: unknown) => (signal.aborted ? Promise.reject(error) : read())),
         );
-        return (current = parseSave(raw));
+        return (current = parse(raw));
       } catch {
         closed = true;
-        return (current = createSave());
+        return (current = parse(undefined));
       }
     },
     update(change) {
