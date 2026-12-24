@@ -8,20 +8,20 @@ export const BALANCE = {
   customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2, mixedChance: 0.5 }, // mixedChance는 2개 이상 주문이 두 종류를 섞을 확률
   // 14일 모드의 일차별 난이도. patience는 초, regulars는 손님 수에 포함되는 단골 방문 수
   days: [
-    { day: 1, lengthSec: 75, customers: 6, orderMax: 2, patienceSec: 25, regulars: 1, target: 100 },
-    { day: 2, lengthSec: 75, customers: 7, orderMax: 2, patienceSec: 25, regulars: 1, target: 120 },
-    { day: 3, lengthSec: 90, customers: 9, orderMax: 2, patienceSec: 25, regulars: 1, target: 150 },
-    { day: 4, lengthSec: 90, customers: 10, orderMax: 2, patienceSec: 25, regulars: 1, target: 180 },
-    { day: 5, lengthSec: 90, customers: 9, orderMax: 3, patienceSec: 22, regulars: 2, target: 220 },
-    { day: 6, lengthSec: 90, customers: 10, orderMax: 3, patienceSec: 22, regulars: 2, target: 250 },
-    { day: 7, lengthSec: 90, customers: 11, orderMax: 3, patienceSec: 22, regulars: 2, target: 280 },
-    { day: 8, lengthSec: 105, customers: 13, orderMax: 3, patienceSec: 20, regulars: 2, target: 310 },
-    { day: 9, lengthSec: 105, customers: 14, orderMax: 3, patienceSec: 20, regulars: 2, target: 330 },
-    { day: 10, lengthSec: 105, customers: 15, orderMax: 3, patienceSec: 20, regulars: 2, target: 350 },
-    { day: 11, lengthSec: 120, customers: 17, orderMax: 3, patienceSec: 20, regulars: 3, target: 380 },
-    { day: 12, lengthSec: 120, customers: 18, orderMax: 3, patienceSec: 20, regulars: 3, target: 395 },
-    { day: 13, lengthSec: 120, customers: 19, orderMax: 3, patienceSec: 18, regulars: 3, target: 410 },
-    { day: 14, lengthSec: 120, customers: 20, orderMax: 3, patienceSec: 18, regulars: 3, target: 420 },
+    { day: 1, lengthSec: 75, customers: 6, orderMax: 2, patienceSec: 25, regulars: 1, target: 120 },
+    { day: 2, lengthSec: 75, customers: 7, orderMax: 2, patienceSec: 25, regulars: 1, target: 140 },
+    { day: 3, lengthSec: 90, customers: 9, orderMax: 2, patienceSec: 25, regulars: 1, target: 170 },
+    { day: 4, lengthSec: 90, customers: 10, orderMax: 2, patienceSec: 25, regulars: 1, target: 210 },
+    { day: 5, lengthSec: 90, customers: 9, orderMax: 3, patienceSec: 22, regulars: 2, target: 260 },
+    { day: 6, lengthSec: 90, customers: 10, orderMax: 3, patienceSec: 22, regulars: 2, target: 290 },
+    { day: 7, lengthSec: 90, customers: 11, orderMax: 3, patienceSec: 22, regulars: 2, target: 320 },
+    { day: 8, lengthSec: 105, customers: 13, orderMax: 3, patienceSec: 20, regulars: 2, target: 360 },
+    { day: 9, lengthSec: 105, customers: 14, orderMax: 3, patienceSec: 20, regulars: 2, target: 380 },
+    { day: 10, lengthSec: 105, customers: 15, orderMax: 3, patienceSec: 20, regulars: 2, target: 400 },
+    { day: 11, lengthSec: 120, customers: 17, orderMax: 3, patienceSec: 20, regulars: 3, target: 440 },
+    { day: 12, lengthSec: 120, customers: 18, orderMax: 3, patienceSec: 20, regulars: 3, target: 450 },
+    { day: 13, lengthSec: 120, customers: 19, orderMax: 3, patienceSec: 18, regulars: 3, target: 470 },
+    { day: 14, lengthSec: 120, customers: 20, orderMax: 3, patienceSec: 18, regulars: 3, target: 480 },
   ],
   // 점수 모드. rampSec 동안 from에서 to로 일정하게 변하고 그 뒤로는 유지한다
   score: {
@@ -73,9 +73,9 @@ export const BALANCE = {
     { id: "secret", name: "비밀 속", price: 15, heatRate: 1.0, unlockScore: 700, unlockDay: 12 }, // 이름 변경 가능
   ],
   upgrades: [
-    { id: "fan", name: "대나무 부채", cost: 150 },
-    { id: "wideTray", name: "넓은 진열대", cost: 250 },
-    { id: "thickMold", name: "두꺼운 틀", cost: 400 },
+    { id: "fan", name: "대나무 부채", cost: 300 },
+    { id: "wideTray", name: "넓은 진열대", cost: 900 },
+    { id: "thickMold", name: "두꺼운 틀", cost: 1800 },
   ],
   // 1단계 시험판에서 비교할 12칸 굽기 속도. 하나로 정해지면 hard.heatRate에 옮기고 지운다
   trialHardHeatRates: [0.5, 0.7],

@@ -21,6 +21,7 @@ export interface ShiftRules {
   readonly perfectTo: number;
   readonly trayCapacity: number;
   readonly seats: number;
+  readonly lives: number;
   readonly queueMax: number;
   readonly firstArrivalSec: number;
   readonly traitChance: number;
@@ -80,6 +81,8 @@ export interface ShiftState {
   readonly combo: number;
   readonly maxCombo: number;
   readonly misses: number;
+  /** 수첩의 단골(id)에게 준 딱 좋은 붕어빵 수 */
+  readonly perfects: Readonly<Record<string, number>>;
   readonly over: boolean;
 }
 
@@ -117,6 +120,7 @@ export const createShift = (rules: ShiftRules): ShiftState => ({
   combo: 0,
   maxCombo: 0,
   misses: 0,
+  perfects: {},
   over: false,
 });
 

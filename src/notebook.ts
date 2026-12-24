@@ -16,6 +16,7 @@ import {
   showDeleteRegular,
   showEditRegular,
   showImport,
+  showMemoryCard,
   showNotebook,
   showSecretName,
 } from "./ui/notebookScreens";
@@ -33,6 +34,8 @@ const NOT_SAVED = "수첩을 저장하지 못했어요. 게임을 닫으면 바�
 export function createNotebook(p: {
   notice: string | null;
   onClose(): void;
+  /** 이 단골에게 지금까지 준 딱 좋은 붕어빵 수 */
+  perfectOf(id: string): number;
   /** 단골이 지워졌을 때 남은 단골의 번호를 알린다 */
   onRemoved(remaining: readonly string[]): void;
 }): Notebook {
@@ -110,6 +113,9 @@ export function createNotebook(p: {
     showNotebook({
       pack,
       message,
+      perfectOf: p.perfectOf,
+      onCard: (regular) =>
+        showMemoryCard({ regular, perfects: p.perfectOf(regular.id), onClose: () => open() }),
       onAdd: () => edit(null),
       onEdit: edit,
       onSecretName: secretName,

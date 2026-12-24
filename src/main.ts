@@ -38,3 +38,8 @@ new ResizeObserver(() => {
 if (import.meta.env.DEV) Object.assign(window, { __game: game });
 
 if (!trial) void startApp(game);
+
+// 새 버전은 뒤에서 받아 두고, 게임을 완전히 닫았다 열 때 바뀐다. 하던 판이 끊기지 않는다
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register(new URL("sw.js", document.baseURI)).catch(() => undefined);
+}

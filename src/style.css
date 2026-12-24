@@ -1,8 +1,22 @@
+:root {
+  /* 값은 src/art/palette.ts와 같다. ui/theme.ts가 시작할 때 다시 넣는다 */
+  --night: #1f2a44;
+  --panel: #2c3a5c;
+  --iron: #4a5573;
+  --ink: #141c30;
+  --light: #f28c38;
+  --cream: #fff3dc;
+  --brown: #a85e2a;
+  --text: 1;
+  /* 색종이의 그림자와 잘린 가장자리 */
+  --paper: 0 3px 6px rgb(8 12 26 / 45%), inset 0 0 0 1px rgb(255 255 255 / 12%);
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
-  background: #1f2a44;
+  background: var(--night);
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -32,7 +46,7 @@ canvas {
   position: fixed;
   inset: 0;
   font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  color: #fff3dc;
+  color: var(--cream);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -46,14 +60,14 @@ canvas {
   display: flex;
   padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
     calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-  background: #1f2a44;
+  background: var(--grain) 0 0 / 64px, var(--night);
   touch-action: pan-y;
 }
 
 /* 멈춘 판과 끝난 판이 뒤에 살짝 보인다 */
 .screen-pause,
 .screen-result {
-  background: rgb(20 28 48 / 88%);
+  background: rgb(20 28 48 / 86%);
 }
 
 /* margin auto는 내용이 화면보다 길 때도 위쪽이 잘리지 않는다 */
@@ -68,34 +82,34 @@ canvas {
 
 .title {
   margin: 0 0 12px;
-  font-size: 30px;
+  font-size: calc(30px * var(--text, 1));
   line-height: 1.3;
 }
 
 .lead,
 .note {
   margin: 0 0 20px;
-  font-size: 17px;
+  font-size: calc(17px * var(--text, 1));
   line-height: 1.5;
 }
 
 .score {
   margin: 0 0 16px;
-  font-size: 44px;
+  font-size: calc(44px * var(--text, 1));
   font-weight: 800;
   line-height: 1.2;
 }
 
 .new-best {
   margin: 0 0 4px;
-  font-size: 20px;
+  font-size: calc(20px * var(--text, 1));
   font-weight: 700;
-  color: #f28c38;
+  color: var(--light);
 }
 
 .warning {
   padding: 10px 12px;
-  border: 2px solid #f28c38;
+  border: 2px solid var(--light);
   border-radius: 12px;
 }
 
@@ -103,7 +117,8 @@ canvas {
   margin: 0 0 24px;
   padding: 6px 16px;
   border-radius: 16px;
-  background: #2c3a5c;
+  background: var(--grain) 0 0 / 64px, var(--panel);
+  box-shadow: var(--paper);
 }
 
 .record {
@@ -111,7 +126,7 @@ canvas {
   justify-content: space-between;
   gap: 12px;
   padding: 9px 0;
-  font-size: 17px;
+  font-size: calc(17px * var(--text, 1));
 }
 
 .record dd {
@@ -123,15 +138,16 @@ canvas {
   margin: 0 0 20px;
   padding: 16px 16px 16px 40px;
   border-radius: 16px;
-  background: #2c3a5c;
-  font-size: 18px;
+  background: var(--grain) 0 0 / 64px, var(--panel);
+  box-shadow: var(--paper);
+  font-size: calc(18px * var(--text, 1));
   line-height: 1.9;
   text-align: left;
 }
 
 .actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -143,29 +159,51 @@ canvas {
   border: 0;
   border-radius: 16px;
   font: inherit;
-  font-size: 19px;
+  font-size: calc(19px * var(--text, 1));
   font-weight: 700;
-  color: #fff3dc;
-  background: #4a5573;
+  color: var(--cream);
+  background: var(--grain) 0 0 / 64px, var(--iron);
+  box-shadow: var(--paper);
   touch-action: manipulation;
   cursor: pointer;
 }
 
-.button:active {
-  opacity: 0.8;
+.button:active,
+.switch:active,
+.regular:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.button:disabled {
+  color: rgb(255 243 220 / 75%);
+  background: rgb(20 28 48 / 70%);
+  box-shadow: none;
+  cursor: default;
 }
 
 .button-primary {
   min-height: 76px;
-  font-size: 25px;
-  color: #141c30;
-  background: #f28c38;
+  font-size: calc(25px * var(--text, 1));
+  color: var(--ink);
+  background: var(--grain) 0 0 / 64px, var(--light);
 }
 
 .button-small {
-  font-size: 16px;
-  background: transparent;
-  border: 2px solid #4a5573;
+  font-size: calc(16px * var(--text, 1));
+  background: rgb(20 28 48 / 55%);
+  border: 2px solid var(--iron);
+  box-shadow: none;
+}
+
+/* 나란히 놓이는 단추 */
+.button-tile {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 88px;
+  min-height: 60px;
+  padding: 8px 6px;
+  font-size: calc(16px * var(--text, 1));
 }
 
 /* 화면 전체에서 막은 글자 선택을 입력 칸에서는 푼다. 막혀 있으면 사파리에서 글을 쓸 수 없다 */
@@ -175,13 +213,13 @@ canvas {
   min-width: 0;
   min-height: 52px;
   padding: 10px 14px;
-  border: 2px solid #4a5573;
+  border: 2px solid var(--iron);
   border-radius: 12px;
   font: inherit;
   /* 16px보다 작으면 아이폰이 화면을 확대한다 */
-  font-size: 18px;
-  color: #141c30;
-  background: #fff3dc;
+  font-size: calc(18px * var(--text, 1));
+  color: var(--ink);
+  background: var(--cream);
   user-select: text;
   -webkit-user-select: text;
   touch-action: manipulation;
@@ -190,7 +228,7 @@ canvas {
 .input:focus-visible,
 .button:focus-visible,
 .regular:focus-visible {
-  outline: 3px solid #f28c38;
+  outline: 3px solid var(--light);
   outline-offset: 2px;
 }
 
@@ -216,7 +254,7 @@ textarea.input {
 }
 
 .field-label {
-  font-size: 16px;
+  font-size: calc(16px * var(--text, 1));
   font-weight: 700;
 }
 
@@ -252,7 +290,7 @@ textarea.input {
 
 .part {
   padding: 8px;
-  font-size: 16px;
+  font-size: calc(16px * var(--text, 1));
 }
 
 .regulars {
@@ -276,8 +314,9 @@ textarea.input {
   border-radius: 16px;
   font: inherit;
   text-align: left;
-  color: #fff3dc;
-  background: #2c3a5c;
+  color: var(--cream);
+  background: var(--grain) 0 0 / 64px, var(--panel);
+  box-shadow: var(--paper);
   touch-action: manipulation;
   cursor: pointer;
 }
@@ -287,14 +326,244 @@ textarea.input {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text, 1));
   overflow-wrap: anywhere;
 }
 
 .regular-text strong {
-  font-size: 19px;
+  font-size: calc(19px * var(--text, 1));
 }
 
 .names {
   overflow-wrap: anywhere;
+}
+
+/* 시작 화면. 이름은 그림 글자로 보이므로 제목은 읽어 주는 기기에만 남긴다 */
+.screen-home {
+  position: relative;
+  background: #3a4a74;
+}
+
+.home-alley {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.screen-home .card {
+  position: relative;
+  margin-top: 0;
+}
+
+.screen-home .title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hero {
+  display: block;
+  width: 328px;
+  max-width: 100%;
+  margin: 0 auto 14px;
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px;
+  border-radius: 14px;
+  color: var(--ink);
+  background: var(--grain) 0 0 / 64px, var(--cream);
+  box-shadow: var(--paper);
+}
+
+.stat {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.stat dt {
+  font-size: calc(13px * var(--text, 1));
+}
+
+.stat dd {
+  margin: 2px 0 0;
+  font-size: calc(16px * var(--text, 1));
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.morak {
+  display: block;
+  width: 96px;
+  height: 100px;
+  margin: 0 auto 8px;
+}
+
+.news {
+  padding: 10px 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--grain) 0 0 / 64px, var(--cream);
+  box-shadow: var(--paper);
+}
+
+.switch {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  color: var(--cream);
+  background: var(--grain) 0 0 / 64px, var(--panel);
+  box-shadow: var(--paper);
+  word-break: keep-all;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.switch:focus-visible {
+  outline: 3px solid var(--light);
+  outline-offset: 2px;
+}
+
+.switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: calc(15px * var(--text, 1));
+  line-height: 1.4;
+}
+
+.switch-text strong {
+  font-size: calc(19px * var(--text, 1));
+}
+
+.switch-state {
+  flex: none;
+  min-width: 52px;
+  padding: 6px 8px;
+  border: 2px solid var(--iron);
+  border-radius: 10px;
+  font-size: calc(15px * var(--text, 1));
+  font-weight: 700;
+  text-align: center;
+}
+
+.switch[aria-checked="true"] .switch-state {
+  border-color: var(--light);
+  color: var(--ink);
+  background: var(--light);
+}
+
+.goods {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.good {
+  padding: 12px;
+  border-radius: 16px;
+  text-align: left;
+  background: var(--grain) 0 0 / 64px, var(--panel);
+  box-shadow: var(--paper);
+}
+
+.good-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+
+.good-art {
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.good-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: calc(15px * var(--text, 1));
+  line-height: 1.4;
+}
+
+.good-text strong {
+  font-size: calc(19px * var(--text, 1));
+}
+
+.good .button {
+  font-size: calc(17px * var(--text, 1));
+}
+
+.good-owned {
+  margin: 0;
+  font-size: calc(16px * var(--text, 1));
+  font-weight: 700;
+  color: #f9a65a;
+}
+
+.button-card {
+  min-height: 48px;
+  margin-top: 6px;
+  font-size: calc(16px * var(--text, 1));
+  color: var(--ink);
+  background: var(--grain) 0 0 / 64px, var(--cream);
+}
+
+.memory {
+  margin: 0 0 20px;
+  padding: 20px 16px;
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--grain) 0 0 / 64px, var(--cream);
+  box-shadow: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.memory .avatar {
+  width: 120px;
+  height: 128px;
+  margin: 0 auto 8px;
+}
+
+.memory-name {
+  margin: 0 0 8px;
+  font-size: calc(22px * var(--text, 1));
+  font-weight: 800;
+}
+
+.memory-text {
+  margin: 0 0 14px;
+  font-size: calc(18px * var(--text, 1));
+  line-height: 1.6;
+}
+
+.memory-count {
+  margin: 0;
+  font-size: calc(15px * var(--text, 1));
+  font-weight: 700;
+  color: #7a3f18;
 }

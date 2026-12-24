@@ -9,7 +9,7 @@ import {
   type Regular,
   type RegularPack,
 } from "../core/pack";
-import { avatarSvg } from "./avatar";
+import { avatarArt } from "./avatar";
 import { buttonMaker, el, show } from "./dom";
 
 const warning = (text: string): HTMLElement => {
@@ -27,6 +27,9 @@ export interface NotebookView {
   pack: RegularPack;
   /** 저장 실패, 틀린 파일 같은 알릴 일 */
   message: string | null;
+  /** 이 단골에게 지금까지 준 딱 좋은 붕어빵 수 */
+  perfectOf(id: string): number;
+  onCard(regular: Regular): void;
   onAdd(): void;
   onEdit(regular: Regular): void;
   onSecretName(): void;
@@ -52,9 +55,13 @@ export function showNotebook(p: NotebookView): void {
       const likes = `${fillingName(regular.favorite, secretFillingName)} 좋아함`;
       const birthday = regular.birthday ? ` · ${birthdayText(regular.birthday)}` : "";
       text.append(el("strong", "", regular.name), el("span", "", `${likes}${birthday}`));
-      row.append(avatarSvg(regular.avatar), text);
+      const count = p.perfectOf(regular.id);
+      const goal = BALANCE.memoryCardPerfectCount;
+      if (count < goal) text.append(el("span", "", `추억 카드까지 딱 좋은 붕어빵 ${count}/${goal}`));
+      row.append(avatarArt(regular.avatar), text);
       const item = el("li", "");
       item.append(row);
+      if (count >= goal) item.append(make("button button-card", "추억 카드 보기", () => p.onCard(regular)));
       list.append(item);
     }
     body.push(list);
@@ -173,7 +180,7 @@ export function showEditRegular(p: EditView): void {
   let avatar = regular?.avatar ?? NEW_AVATAR;
 
   const face = el("div", "face");
-  const drawFace = (): void => face.replaceChildren(avatarSvg(avatar));
+  const drawFace = (): void => face.replaceChildren(avatarArt(avatar));
   drawFace();
   const parts = el("div", "parts");
   for (const part of AVATAR_PART_IDS) {
@@ -238,7 +245,7 @@ export function showEditRegular(p: EditView): void {
       field("안 먹는 속", avoid),
       field("생일 (안 적어도 돼요)", month, day),
       lineFields,
-      field(`추억 카드 문구 (${PACK_LIMITS.memoryText}자까지, 나중에 쓰여요)`, memory),
+      field(`추억 카드 문구 (${PACK_LIMITS.memoryText}자까지, 딱 좋은 붕어빵 ${BALANCE.memoryCardPerfectCount}개를 주면 보여요)`, memory),
       error.element,
     ],
     [
@@ -273,6 +280,18 @@ export function showEditRegular(p: EditView): void {
 /** "01"부터 count까지의 목록 */
 const numbers = (count: number, unit: string): (readonly [string, string])[] =>
   Array.from({ length: count }, (_, i) => [`${i + 1}`.padStart(2, "0"), `${i + 1}${unit}`]);
+
+export function showMemoryCard(p: { regular: Regular; perfects: number; onClose(): void }): void {
+  const { name, avatar, memoryText } = p.regular;
+  const card = el("div", "memory");
+  card.append(
+    avatarArt(avatar, "happy"),
+    el("p", "memory-name", name),
+    el("p", "memory-text", memoryText ?? "추운 밤마다 찾아와 줘서 고마워요"),
+    el("p", "memory-count", `함께한 딱 좋은 붕어빵 ${p.perfects.toLocaleString("ko-KR")}개`),
+  );
+  show("memory", "추억 카드", [card], [{ label: "수첩으로", kind: "secondary", onPress: p.onClose }]);
+}
 
 export function showDeleteRegular(p: { name: string; onDelete(): void; onCancel(): void }): void {
   show(

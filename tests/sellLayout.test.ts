@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BALANCE, type FillingId } from "../src/config/balance";
 import type { Bun } from "../src/core/baking";
 import type { Order } from "../src/core/orders";
-import { COUNT_WIDTH, bubbleItems, countLeft, seatParts } from "../src/scenes/drawSell";
+import { bubbleItems, countLeft, seatParts } from "../src/scenes/drawSell";
 import { createSellLayout, stackTray } from "../src/scenes/sellLayout";
 import { VIEW_WIDTH, type Rect } from "../src/scenes/view";
 import { PHONES, phoneView } from "./phones";
@@ -50,6 +50,34 @@ describe("영업 화면 배치", () => {
         }
       });
     }
+  }
+});
+
+describe("하드 난이도의 배치", () => {
+  const { mold, maxWaiting } = BALANCE.hard;
+  const hard = { ...mold, seats: maxWaiting, fillings: 6 };
+
+  for (const [width, height] of PHONES) {
+    it(`${width}x${height}: 틀 12칸과 네 자리도 48px 이상이고 겹치지 않는다`, () => {
+      const { viewHeight, scale } = phoneView(width, height);
+      const l = createSellLayout(viewHeight, hard);
+      const buttons = [l.pause, ...l.seats, ...l.molds, ...l.tray, l.trash, ...l.fillings];
+      expect(l.molds).toHaveLength(12);
+      for (const r of buttons) expect(Math.min(r.w, r.h) * scale).toBeGreaterThanOrEqual(48);
+      const all = [...buttons, l.lives, l.score, l.banner, l.trayLabel];
+      for (const r of all) expect(inside(r, { x: 0, y: 0, w: VIEW_WIDTH, h: viewHeight })).toBe(true);
+      expectApart(all);
+
+      // 두 종류를 주문해도 무늬가 알아볼 만한 크기로 말풍선 안에 들어간다
+      const seat = l.seats[0]!;
+      const items = bubbleItems(seat, { redbean: 2, cheese: 2 });
+      for (const item of items) {
+        expect(item.size).toBeGreaterThanOrEqual(18);
+        expect(item.x - item.size * 0.6).toBeGreaterThanOrEqual(seatParts(seat).bubble.x);
+        expect(countLeft(item) + item.countWidth).toBeLessThanOrEqual(seat.x + seat.w);
+      }
+      expect(countLeft(items[0]!) + items[0]!.countWidth).toBeLessThanOrEqual(items[1]!.x - items[1]!.size * 0.6);
+    });
   }
 });
 
@@ -104,7 +132,7 @@ describe("손님 자리", () => {
         const radius = item.size * 0.6; // stamp의 바깥 원과 테두리
         return [
           { x: item.x - radius, y: item.y - radius, w: radius * 2, h: radius * 2 },
-          { x: countLeft(item), y: item.y - 9, w: COUNT_WIDTH, h: 18 },
+          { x: countLeft(item), y: item.y - 9, w: item.countWidth, h: 18 },
         ];
       });
       for (const box of boxes) expect(inside(box, seatParts(r).bubble)).toBe(true);

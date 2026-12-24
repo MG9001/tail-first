@@ -6,7 +6,10 @@ export type Press = () => void | false;
 
 export interface ScreenButton {
   label: string;
-  kind: "primary" | "secondary" | "small";
+  /** tile은 옆으로 나란히 놓인다 */
+  kind: "primary" | "secondary" | "small" | "tile";
+  /** 아직 누를 수 없는 단추. 이유는 label에 적는다 */
+  disabled?: boolean;
   onPress: Press;
 }
 
@@ -58,12 +61,45 @@ export function show(
   screen.setAttribute("aria-label", title);
   const actions = el("div", "actions");
   actions.append(
-    ...buttons.map(({ label, kind, onPress }) => make(`button button-${kind}`, label, onPress)),
+    ...buttons.map(({ label, kind, disabled = false, onPress }) => {
+      const button = make(`button button-${kind}`, label, onPress);
+      button.disabled = disabled;
+      return button;
+    }),
   );
   const card = el("div", "card");
   card.append(el("h1", "title", title), ...body, actions);
   screen.append(card);
   root().replaceChildren(screen);
+}
+
+/** 켜고 끄는 줄. 누르면 화면은 그대로 두고 바로 바뀐다 */
+export function switchRow(
+  make: ButtonMaker,
+  label: string,
+  hint: string | null,
+  value: boolean,
+  onChange: (next: boolean) => void,
+): HTMLButtonElement {
+  let on = value;
+  const state = el("span", "switch-state");
+  const draw = (): void => {
+    state.textContent = on ? "켜짐" : "꺼짐";
+    button.setAttribute("aria-checked", `${on}`);
+  };
+  const button = make("switch", "", () => {
+    on = !on;
+    draw();
+    onChange(on);
+    return false;
+  });
+  button.setAttribute("role", "switch");
+  const text = el("span", "switch-text");
+  text.append(el("strong", "", label));
+  if (hint !== null) text.append(el("span", "", hint));
+  button.append(text, state);
+  draw();
+  return button;
 }
 
 export function hideScreen(): void {

@@ -1,3 +1,6 @@
+import { BALANCE } from "../config/balance";
+import type { RecordKey, UpgradeId } from "../core/modes/score";
+
 /** GAME_SPEC.md 6장의 저장 형식. 다음 단계에서 쓸 항목도 처음부터 둔다 */
 export interface BestRecord {
   readonly score: number;
@@ -9,29 +12,33 @@ export interface DayRecord {
   readonly bestEarned: number;
 }
 
+export interface Settings {
+  readonly sound: boolean;
+  readonly vibration: boolean;
+  readonly largeText: boolean;
+  readonly relaxed: boolean;
+}
+
 export interface SaveData {
   readonly version: 1;
   readonly tutorialDone: boolean;
   readonly wallet: number;
   readonly upgrades: readonly string[];
-  readonly best: Readonly<Record<"normal" | "relaxed" | "hard", BestRecord>>;
+  readonly best: Readonly<Record<RecordKey, BestRecord>>;
   readonly hardUnlocked: boolean;
   readonly story: {
     readonly currentDay: number;
     readonly dayRecords: Readonly<Record<number, DayRecord>>;
   };
   readonly perfectByRegular: Readonly<Record<string, number>>;
-  readonly settings: {
-    readonly sound: boolean;
-    readonly vibration: boolean;
-    readonly largeText: boolean;
-    readonly relaxed: boolean;
-  };
+  readonly settings: Settings;
 }
 
 export interface RunResult {
   readonly score: number;
   readonly combo: number;
+  /** 수첩의 단골(id)에게 준 딱 좋은 붕어빵 수 */
+  readonly perfects: Readonly<Record<string, number>>;
 }
 
 export function createSave(): SaveData {
@@ -137,20 +144,46 @@ export function finishTutorial(save: SaveData): SaveData {
 }
 
 /** 점수 모드 한 판의 결과를 반영한다. 최고 점수와 최고 콤보는 따로 남긴다 */
-export function applyRun(save: SaveData, run: RunResult): SaveData {
-  const { normal } = save.best;
+export function applyRun(save: SaveData, run: RunResult, record: RecordKey): SaveData {
+  const best = save.best[record];
+  const perfectByRegular = { ...save.perfectByRegular };
+  for (const [id, count] of Object.entries(run.perfects)) {
+    perfectByRegular[id] = (perfectByRegular[id] ?? 0) + count;
+  }
   return {
     ...save,
     wallet: save.wallet + run.score,
     best: {
       ...save.best,
-      normal: {
-        score: Math.max(normal.score, run.score),
-        combo: Math.max(normal.combo, run.combo),
+      [record]: {
+        score: Math.max(best.score, run.score),
+        combo: Math.max(best.combo, run.combo),
       },
     },
+    hardUnlocked:
+      isHardUnlocked(save) || (record === "normal" && run.score >= BALANCE.hard.unlockScore),
+    perfectByRegular,
   };
 }
+
+/** 하드가 생기기 전에 세운 기록도 인정한다 */
+export const isHardUnlocked = (save: SaveData): boolean =>
+  save.hardUnlocked || save.best.normal.score >= BALANCE.hard.unlockScore;
+
+/** 이미 샀거나 온기가 모자라면 받은 그대로 돌려준다 */
+export function buyUpgrade(save: SaveData, id: UpgradeId): SaveData {
+  const { cost } = BALANCE.upgrades.find((upgrade) => upgrade.id === id)!;
+  if (save.upgrades.includes(id) || save.wallet < cost) return save;
+  return { ...save, wallet: save.wallet - cost, upgrades: [...save.upgrades, id] };
+}
+
+export const hasMemoryCard = (save: SaveData, id: string): boolean =>
+  (save.perfectByRegular[id] ?? 0) >= BALANCE.memoryCardPerfectCount;
+
+export const changeSettings = (save: SaveData, change: Partial<Settings>): SaveData => ({
+  ...save,
+  settings: { ...save.settings, ...change },
+});
 
 /** 수첩에서 지운 단골의 기록을 지운다. ids는 수첩에 남은 단골이다 */
 export function keepRegulars(save: SaveData, ids: readonly string[]): SaveData {

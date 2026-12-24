@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE } from "../src/config/balance";
-import { livesLeft, SCORE_RULES } from "../src/core/modes/score";
+import { createScoreRules, livesLeft, SCORE_RULES, type ScoreOptions } from "../src/core/modes/score";
 import { createShift } from "../src/core/shift";
 
 const withMisses = (misses: number) => ({ ...createShift(SCORE_RULES), misses });
@@ -78,5 +78,55 @@ describe("고정 값", () => {
       regularEvery: 5,
       regularBonusWithinSec: 10,
     });
+  });
+});
+
+describe("createScoreRules", () => {
+  const rules = (more: Partial<ScoreOptions> = {}) =>
+    createScoreRules({ difficulty: "normal", relaxed: false, upgrades: [], regulars: [], ...more });
+
+  it("하드는 하드의 값을 쓰고, 없는 값은 일반과 같다", () => {
+    const hard = rules({ difficulty: "hard" });
+    expect(hard).toMatchObject({
+      moldCount: 12,
+      heatRate: 0.6,
+      seats: 4,
+      trayCapacity: 12,
+      lives: 3,
+      queueMax: 3,
+      regularEvery: 5,
+      regularBonusWithinSec: 15,
+      perfectTo: 7,
+    });
+    expect(hard.arrivalSec(0)).toBeCloseTo(9);
+    expect(hard.arrivalSec(210)).toBeCloseTo(4);
+    expect(hard.patienceSec(0)).toBeCloseTo(35);
+    expect(hard.patienceSec(210)).toBeCloseTo(18);
+    expect([hard.orderMax(59), hard.orderMax(60)]).toEqual([2, 4]);
+  });
+
+  it("여유 모드는 천천히 익고 생명 5개, 인내심 1.6배, 단골 보너스 20초다", () => {
+    const relaxed = rules({ relaxed: true });
+    expect(relaxed).toMatchObject({ heatRate: 0.7, lives: 5, regularBonusWithinSec: 20, seats: 3 });
+    expect(relaxed.patienceSec(0)).toBeCloseTo(40);
+    expect(relaxed.arrivalSec(0)).toBeCloseTo(11);
+    const missed = (misses: number) => ({ ...createShift(relaxed), misses });
+    expect([relaxed.isOver(missed(4)), relaxed.isOver(missed(5))]).toEqual([false, true]);
+  });
+
+  it("하드에는 여유 모드를 적용하지 않는다", () => {
+    const both = rules({ difficulty: "hard", relaxed: true });
+    expect(both).toMatchObject({ heatRate: 0.6, lives: 3, regularBonusWithinSec: 15 });
+    expect(both.patienceSec(0)).toBeCloseTo(35);
+  });
+
+  it("장비는 진열대와 딱 좋음 구간을 넓히고, 하드의 진열대는 그대로 12칸이다", () => {
+    expect(rules({ upgrades: ["wideTray"] })).toMatchObject({ trayCapacity: 12, perfectTo: 7 });
+    expect(rules({ upgrades: ["thickMold"] })).toMatchObject({ trayCapacity: 8, perfectTo: 8 });
+    expect(rules({ difficulty: "hard", upgrades: ["wideTray", "thickMold"] })).toMatchObject({
+      trayCapacity: 12,
+      perfectTo: 8,
+    });
+    expect(rules({ upgrades: ["fan", "모르는 것"] })).toMatchObject({ trayCapacity: 8, perfectTo: 7 });
   });
 });

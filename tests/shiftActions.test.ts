@@ -239,6 +239,28 @@ describe("주문 완성", () => {
   });
 });
 
+describe("추억 카드에 셀 붕어빵", () => {
+  const known = { ...DALLAE, id: "a" };
+
+  it("수첩의 단골에게 준 딱 좋은 것만 덤까지 센다", () => {
+    const order = { redbean: 2 };
+    const seats = [customer(1, { regular: known, order, remaining: order }), null, null];
+    const { state } = giveAll(shift({ seats, tray: [PERFECT, LIGHT, PERFECT] }), 2);
+    expect(state.perfects).toEqual({ a: 2 });
+
+    const extra = shift({ seats: [served(1, { regular: known }), null, null], tray: [PERFECT] });
+    expect(seatTap({ ...extra, perfects: { a: 2 } }).state.perfects).toEqual({ a: 3 });
+    const light = shift({ seats: [served(1, { regular: known }), null, null], tray: [LIGHT] });
+    expect(seatTap(light).state.perfects).toEqual({});
+  });
+
+  it("일반 손님과 골목 주민은 세지 않는다", () => {
+    const seats = [customer(1), customer(2, { regular: DALLAE }), null];
+    const first = seatTap(shift({ seats, tray: [PERFECT, PERFECT] })).state;
+    expect(seatTap(first, 1).state.perfects).toEqual({});
+  });
+});
+
 describe("단골 먼저", () => {
   const regular = (more: Partial<Customer> = {}) =>
     customer(5, { regular: DALLAE, seatedFor: 9.9, ...more });

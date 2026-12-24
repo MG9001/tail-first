@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- 홈 화면 아이콘을 다시 만들 때 쓴다. 개발 서버에서 /tools/icon.html?512 를 열고 그 크기로 화면을 저장한다 -->
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>아이콘</title>
+    <style>
+      body { margin: 0; background: #1f2a44; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <script type="module">
+      import { drawIcon } from "/src/art/alley.ts";
+      const size = Number(location.search.slice(1)) || 512;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      drawIcon(canvas.getContext("2d"), size);
+      document.body.append(canvas);
+    </script>
+  </body>
+</html>

@@ -64,6 +64,13 @@ export function tapMold(
   }
 }
 
+/** 추억 카드에 쓰려고 수첩의 단골에게 준 딱 좋은 것을 센다. 골목 주민은 번호가 없다 */
+function countPerfect(state: ShiftState, customer: Customer, bun: Bun): ShiftState["perfects"] {
+  const id = customer.regular?.id;
+  if (id === undefined || bun.grade !== "perfect") return state.perfects;
+  return { ...state.perfects, [id]: (state.perfects[id] ?? 0) + 1 };
+}
+
 /** 단골 보너스 때문에 바로 떠나지는 않게 조금은 남긴다. */
 function losePatience(customer: Customer): Customer {
   const { othersPatienceLossSec, minPatienceLeftSec } = BALANCE.regularFirst;
@@ -134,6 +141,7 @@ function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftR
       score,
       combo,
       maxCombo: Math.max(state.maxCombo, combo),
+      perfects: countPerfect(state, customer, bun),
     },
     events: [{ type: "paid", seat, amount }, ...events],
   };
@@ -142,7 +150,8 @@ function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftR
 /** 주문을 다 받은 손님에게 덤을 주고 보낸다. 기다리는 다른 손님의 인내심이 늘어난다. */
 function giveExtra(state: ShiftState, seat: number, customer: Customer): ShiftResult {
   const index = findBun(state.tray, orderKinds(customer.order), EXTRA_FIRST);
-  if (index < 0) return silent(state);
+  const bun = state.tray[index];
+  if (bun === undefined) return silent(state);
   const rate = customer.trait === "chatty" ? BALANCE.traits.chatty.extraGainRate : 1;
   const gain = BALANCE.extra.othersPatienceGainSec * rate;
   const seats = state.seats.map((c, i) => {
@@ -151,7 +160,12 @@ function giveExtra(state: ShiftState, seat: number, customer: Customer): ShiftRe
     return { ...c, patience: Math.min(c.patience + gain, c.patienceMax) };
   });
   return {
-    state: { ...state, tray: removeAt(state.tray, index), seats },
+    state: {
+      ...state,
+      tray: removeAt(state.tray, index),
+      seats,
+      perfects: countPerfect(state, customer, bun),
+    },
     events: [{ type: "extra", seat }],
   };
 }

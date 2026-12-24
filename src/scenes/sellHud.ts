@@ -9,8 +9,10 @@ import {
   type ShiftState,
 } from "../core/shift";
 import { fillingName } from "../core/pack";
-import { COLOR, panel, stamp, type G } from "./draw";
-import { bubbleItems, countLeft, livesNumber, seatParts } from "./drawSell";
+import { COLOR } from "../art/palette";
+import { FONT } from "../art/paper";
+import { bubbleItems, countLeft, isNarrow, livesNumber, putCard, putStamp, seatParts } from "./drawSell";
+import type { Layer } from "./layer";
 import { eventPopup, pickLane, type Banner } from "./messages";
 import { PIXEL_RATIO } from "./pixelRatio";
 import type { SellLayout, TrayStack } from "./sellLayout";
@@ -20,11 +22,14 @@ type Text = Phaser.GameObjects.Text;
 
 const LIGHT_TEXT = "#FFF3DC";
 const DARK_TEXT = "#141C30";
+const COMBO_TEXT = "#F9A65A";
 
+/** 안내 줄 왼쪽에 모락이가 서는 폭 */
+export const MORAK_WIDTH = 38;
 const BANNER_STAMP = 20;
 const BANNER_GAP = 8;
 const POPUP_LANES = 3;
-const POPUP_LANE_HEIGHT = 25;
+const POPUP_LANE_HEIGHT = 27;
 
 export interface HudView {
   readonly state: ShiftState;
@@ -34,6 +39,9 @@ export interface HudView {
   readonly stacks: readonly (TrayStack | null)[];
   /** 버리기 통이 켜졌는지 */
   readonly trashOn: boolean;
+  /** 고른 속재료의 순서. 없으면 -1 */
+  readonly chosen: number;
+  readonly comboScale: number;
 }
 
 interface Labels {
@@ -45,8 +53,8 @@ interface Labels {
   trash: Text;
   seats: { name: Text; counts: Text[] }[];
   stacks: { count: Text; mixed: Text }[];
-  /** 바뀌지 않는 글자 */
-  fixed: Text[];
+  fillings: Text[];
+  pause: Text;
 }
 
 /** 이름표를 켤 때인지. 다 받은 뒤에는 끈다 */
@@ -63,6 +71,8 @@ export class SellHud {
 
   constructor(
     private readonly scene: Phaser.Scene,
+    /** 큰 글씨 설정의 배율. 자리를 넘으면 자리에 맞춰 줄인다 */
+    private readonly textScale: number,
     private readonly secretName?: string,
   ) {}
 
@@ -74,9 +84,9 @@ export class SellHud {
       lives: this.centered(livesNumber(layout.lives), 20),
       score: this.text(score.x + score.w / 2, score.y + score.h * 0.31, 20),
       combo: this.text(score.x + score.w / 2, score.y + score.h * 0.75, 15),
-      banner: this.centered(banner, 16),
+      banner: this.centered(banner, 16).setColor(DARK_TEXT),
       trayTotal: this.centered(trayLabel, 14),
-      trash: this.centered(trash, 14, "버리기"),
+      trash: this.text(trash.x + trash.w / 2, trash.y + trash.h * 0.8, 12, "버리기"),
       seats: layout.seats.map((r) => ({
         name: this.centered(seatParts(r).name, 13),
         counts: Array.from({ length: BALANCE.customers.maxKindsPerOrder }, () =>
@@ -85,28 +95,33 @@ export class SellHud {
       })),
       stacks: layout.tray.map((r) => ({
         count: this.text(r.x + r.w / 2, r.y + r.h * 0.84, 15),
-        mixed: this.text(r.x + r.w / 2, r.y + r.h * 0.15, 12),
+        mixed: this.text(r.x + r.w / 2, r.y + r.h * 0.17, 11),
       })),
-      fixed: [
-        this.centered(layout.pause, 15, tutorial ? "건너뛰기" : "정지"),
-        ...layout.fillings.map((r, i) => {
-          const label = this.text(r.x + r.w / 2, r.y + r.h - 11, 13, fillingName(open[i]!, this.secretName));
-          fit(label, r.w - 4);
-          return label;
-        }),
-      ],
+      pause: this.centered(layout.pause, 15, tutorial ? "건너뛰기" : "정지"),
+      fillings: layout.fillings.map((r, i) => {
+        const label = this.text(r.x + r.w / 2, r.y + r.h - 11, 13, fillingName(open[i]!, this.secretName));
+        fit(label, r.w - 8);
+        return label;
+      }),
     };
+    fit(this.labels.pause, layout.pause.w - 10);
+    fit(this.labels.trash, trash.w - 6);
   }
 
-  /** 바뀐 글자만 고친다(setText는 같은 글이면 그냥 돌아온다). 안내 줄의 바탕과 무늬도 그린다. */
-  update(g: G, view: HudView): void {
+  /** 바뀐 글자만 고친다(setText는 같은 글이면 그냥 돌아온다). 안내 줄의 바탕과 무늬도 놓는다. */
+  update(layer: Layer, view: HudView): void {
     const { labels } = this;
     if (labels === null) return;
     const { state, rules, tutorial } = view;
 
-    labels.lives.setText(tutorial ? "" : `${livesLeft(state)}`);
+    labels.lives.setText(tutorial ? "" : `${livesLeft(state, rules.lives)}`);
     labels.score.setText(tutorial ? "" : `점수 ${state.score}`);
     labels.combo.setText(tutorial ? "" : `콤보 ${state.combo}`);
+    // 콤보 보너스가 붙기 시작하면 불빛 색이 된다
+    colorText(labels.combo, state.combo >= BALANCE.combo[0].from ? COMBO_TEXT : LIGHT_TEXT);
+    fit(labels.score, this.layout.score.w);
+    labels.combo.setScale(view.comboScale);
+    labels.fillings.forEach((label, i) => colorText(label, i === view.chosen ? DARK_TEXT : LIGHT_TEXT));
     labels.trayTotal.setText(`진열대 ${state.tray.length}/${rules.trayCapacity}`);
     colorText(labels.trash, view.trashOn ? DARK_TEXT : LIGHT_TEXT);
 
@@ -125,11 +140,13 @@ export class SellHud {
       const items = waiting ? bubbleItems(this.layout.seats[i]!, customer.remaining) : [];
       counts.forEach((label, n) => {
         const item = items[n];
-        label.setText(item ? `×${item.count}` : "");
-        if (item) label.setPosition(countLeft(item), item.y);
+        label.setText(item ? `${isNarrow(this.layout.seats[i]!) ? "" : "×"}${item.count}` : "");
+        if (!item) return;
+        label.setPosition(countLeft(item), item.y);
+        fit(label, item.countWidth);
       });
     });
-    this.updateBanner(g, labels.banner, view.banner);
+    this.updateBanner(layer, labels.banner, view.banner);
   }
 
   /** 일마다 하나씩 띄운다. 손님이 이미 바뀌었을 수 있어 자리에 맞춘다. */
@@ -169,27 +186,28 @@ export class SellHud {
     });
   }
 
-  private updateBanner(g: G, label: Text, banner: Banner | null): void {
-    const r = this.layout.banner;
+  private updateBanner(layer: Layer, label: Text, banner: Banner | null): void {
+    const { banner: whole } = this.layout;
+    const r = { ...whole, x: whole.x + MORAK_WIDTH, w: whole.w - MORAK_WIDTH };
     label.setText(banner?.text ?? "");
     if (banner === null) return;
 
-    panel(g, r, COLOR.panel, 8);
+    putCard(layer, r, COLOR.cream, 8);
     const stampWidth = banner.filling === null ? 0 : BANNER_STAMP * 1.2 + BANNER_GAP;
     fit(label, r.w - 12 - stampWidth);
     label.setX(r.x + (r.w + stampWidth) / 2);
     if (banner.filling !== null) {
       const left = label.x - label.displayWidth / 2;
-      stamp(g, left - BANNER_GAP - BANNER_STAMP * 0.6, r.y + r.h / 2, BANNER_STAMP, banner.filling);
+      putStamp(layer, left - BANNER_GAP - BANNER_STAMP * 0.6, r.y + r.h / 2, BANNER_STAMP, banner.filling);
     }
   }
 
   private destroyLabels(): void {
     if (this.labels === null) return;
-    const { seats, stacks, fixed, ...single } = this.labels;
+    const { seats, stacks, fillings, ...single } = this.labels;
     const all = [
       ...Object.values(single),
-      ...fixed,
+      ...fillings,
       ...seats.flatMap(({ name, counts }) => [name, ...counts]),
       ...stacks.flatMap(({ count, mixed }) => [count, mixed]),
     ];
@@ -200,8 +218,8 @@ export class SellHud {
   private text(x: number, y: number, size: number, value = ""): Text {
     return this.scene.add
       .text(x, y, value, {
-        fontFamily: '"Apple SD Gothic Neo", "Noto Sans KR", sans-serif',
-        fontSize: `${size}px`,
+        fontFamily: FONT,
+        fontSize: `${Math.round(size * this.textScale)}px`,
         fontStyle: "bold",
         color: LIGHT_TEXT,
         align: "center",

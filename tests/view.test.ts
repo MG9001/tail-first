@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE } from "../src/config/balance";
-import { bakeColor } from "../src/scenes/draw";
+import { bakeColor } from "../src/art/palette";
 import { MODES, VIEW_WIDTH, createLayout } from "../src/scenes/view";
 import { PHONES, phoneView } from "./phones";
 
