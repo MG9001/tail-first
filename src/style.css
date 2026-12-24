@@ -167,3 +167,134 @@ canvas {
   background: transparent;
   border: 2px solid #4a5573;
 }
+
+/* 화면 전체에서 막은 글자 선택을 입력 칸에서는 푼다. 막혀 있으면 사파리에서 글을 쓸 수 없다 */
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 2px solid #4a5573;
+  border-radius: 12px;
+  font: inherit;
+  /* 16px보다 작으면 아이폰이 화면을 확대한다 */
+  font-size: 18px;
+  color: #141c30;
+  background: #fff3dc;
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: manipulation;
+}
+
+.input:focus-visible,
+.button:focus-visible,
+.regular:focus-visible {
+  outline: 3px solid #f28c38;
+  outline-offset: 2px;
+}
+
+.input:disabled {
+  opacity: 0.4;
+}
+
+textarea.input {
+  resize: none;
+  line-height: 1.5;
+}
+
+.picker {
+  display: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 20px;
+  text-align: left;
+}
+
+.field-label {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.field-row {
+  display: flex;
+  gap: 8px;
+}
+
+.avatar {
+  display: block;
+  flex: none;
+  width: 60px;
+  height: 64px;
+}
+
+.face {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 12px;
+}
+
+.face .avatar {
+  width: 120px;
+  height: 128px;
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 24px;
+}
+
+.part {
+  padding: 8px;
+  font-size: 16px;
+}
+
+.regulars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.regular {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 80px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 16px;
+  font: inherit;
+  text-align: left;
+  color: #fff3dc;
+  background: #2c3a5c;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.regular-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.regular-text strong {
+  font-size: 19px;
+}
+
+.names {
+  overflow-wrap: anywhere;
+}

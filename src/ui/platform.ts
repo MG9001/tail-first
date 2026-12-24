@@ -22,3 +22,16 @@ export function currentDevice(): Device {
     standalone: standalone === true || window.matchMedia("(display-mode: standalone)").matches,
   };
 }
+
+/** 카카오톡은 기본 브라우저를 여는 주소가 있고, 다른 앱은 사람이 메뉴에서 열어야 한다 */
+export type InAppBrowser = "kakaotalk" | "other";
+
+/** 링크를 누른 앱 안에서 열렸는지. 이런 곳은 저장과 파일이 막히거나 따로 놀 수 있다 */
+export function inAppBrowser(userAgent: string): InAppBrowser | null {
+  if (/KAKAOTALK/i.test(userAgent)) return "kakaotalk";
+  const others = /NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|DaumApps|KAKAOSTORY|; wv\)/;
+  return others.test(userAgent) ? "other" : null;
+}
+
+export const kakaoExternalUrl = (url: string): string =>
+  `kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`;

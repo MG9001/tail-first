@@ -1,9 +1,18 @@
 import type Phaser from "phaser";
+import { toVisitors } from "./core/orders";
+import { createNotebook } from "./notebook";
 import { SellScene, type SellSceneData } from "./scenes/SellScene";
-import { applyRun, finishTutorial, type RunResult, type SaveData } from "./storage/save";
+import { applyRun, finishTutorial, keepRegulars, type RunResult, type SaveData } from "./storage/save";
 import { createStore, indexedDbBackend } from "./storage/store";
-import { currentDevice, shouldGuideInstall } from "./ui/platform";
-import { hideScreen, showHome, showInstallGuide, showPause, showResult } from "./ui/screens";
+import { hideScreen } from "./ui/dom";
+import { currentDevice, inAppBrowser, kakaoExternalUrl, shouldGuideInstall } from "./ui/platform";
+import {
+  showBrowserGuide,
+  showHome,
+  showInstallGuide,
+  showPause,
+  showResult,
+} from "./ui/screens";
 
 /** 화면 흐름과 저장을 잇는다. */
 export async function startApp(game: Phaser.Game): Promise<void> {
@@ -14,11 +23,31 @@ export async function startApp(game: Phaser.Game): Promise<void> {
   game.scene.add("sell", scene);
 
   const store = createStore(indexedDbBackend());
-  let save = await store.load();
+  const device = currentDevice();
+  const inApp = inAppBrowser(device.userAgent);
+  const notebook = createNotebook({
+    notice:
+      inApp === null
+        ? null
+        : "다른 앱 안에서 열려 있어요. 파일을 주고받으려면 기본 브라우저로 열어 주세요",
+    onClose: () => goHome(),
+    onRemoved: (remaining) => {
+      void store.update((saved) => keepRegulars(saved, remaining)).then(({ data }) => (save = data));
+    },
+  });
+  let [save] = await Promise.all([store.load(), notebook.load()]);
 
   const play = (kind: SellSceneData["kind"]): void => {
     hideScreen();
-    game.scene.start("sell", { kind, onTutorialEnd, onPause, onEnd } satisfies SellSceneData);
+    const { regulars, secretFillingName } = notebook.pack;
+    game.scene.start("sell", {
+      kind,
+      regulars: toVisitors(regulars, new Date()),
+      secretName: secretFillingName,
+      onTutorialEnd,
+      onPause,
+      onEnd,
+    } satisfies SellSceneData);
   };
   const playScore = (): void => play("score");
   const playTutorial = (): void => play("tutorial");
@@ -67,6 +96,7 @@ export async function startApp(game: Phaser.Game): Promise<void> {
       best: save.best.normal,
       wallet: save.wallet,
       onStart: playScore,
+      onNotebook: notebook.open,
       onTutorial: playTutorial,
     });
   };
@@ -77,6 +107,12 @@ export async function startApp(game: Phaser.Game): Promise<void> {
   });
 
   if (save.tutorialDone) goHome();
-  else if (shouldGuideInstall(currentDevice())) showInstallGuide({ onContinue: playTutorial });
+  else if (inApp !== null) {
+    const openExternal = (): void => location.assign(kakaoExternalUrl(location.href));
+    showBrowserGuide({
+      onOpen: inApp === "kakaotalk" ? openExternal : null,
+      onContinue: playTutorial,
+    });
+  } else if (shouldGuideInstall(device)) showInstallGuide({ onContinue: playTutorial });
   else playTutorial();
 }
