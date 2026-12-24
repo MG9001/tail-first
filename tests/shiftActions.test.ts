@@ -243,6 +243,15 @@ describe("단골 먼저", () => {
   const regular = (more: Partial<Customer> = {}) =>
     customer(5, { regular: DALLAE, seatedFor: 9.9, ...more });
 
+  it("생일이면 붕어빵 값과 완성 보너스가 두 배이고 단골 보너스는 그대로다", () => {
+    const pay = (birthday: boolean) => {
+      const seats = [regular({ regular: { ...DALLAE, birthday } }), null, null];
+      return seatTap(shift({ seats, tray: [PERFECT] })).state.score;
+    };
+    expect(pay(false)).toBe(16 + 2 + 5);
+    expect(pay(true)).toBe(32 + 4 + 5);
+  });
+
   it("10초 안에 채우면 더 주고, 먼저 서서 기다리는 손님만 인내심이 준다", () => {
     const queue = [{ id: 7, regular: null, trait: null, order: { redbean: 1 } }];
     const later = customer(6);

@@ -1,13 +1,14 @@
+import type Phaser from "phaser";
 import { BALANCE, type FillingId } from "../config/balance";
 import type { Order, TraitId } from "../core/orders";
 import { isPondering, patienceRatio, type Customer } from "../core/shift";
 import { COLOR, panel, stamp, star, type G } from "./draw";
 import type { Rect } from "./view";
+import { ALLEY_AVATAR, avatarShapes, type Shape } from "../ui/avatarShapes";
 
 const HEART = 0xe2574c;
 const SKIN = 0xf3cfa4;
 const WHITE = 0xffffff;
-const SCARF = COLOR.light;
 /** 일반 손님의 옷 색. 단골의 주황 목도리와 헷갈리지 않게 주황은 뺀다. */
 const CLOTHES = [0x5b7db1, 0x6f9e7d, 0xb56576, 0x8a6fa8, 0x4f9aa3] as const;
 const REGULAR_CLOTHES = COLOR.brown;
@@ -124,12 +125,16 @@ export function drawCustomer(g: G, r: Rect, customer: Customer): void {
   const mood = moodOf(customer);
   const pondering = isPondering(customer);
 
+  const { regular } = customer;
+  const look = regular && avatarShapes(regular.avatar ?? ALLEY_AVATAR, regular.birthday);
+
+  look?.back.forEach((shape) => drawShape(g, face, shape));
   drawBody(g, face, bar.y, customer);
   g.fillStyle(SKIN).fillCircle(face.x, face.y, face.r);
-  if (customer.regular !== null) drawScarf(g, face);
   drawEyes(g, face, mood, pondering);
   if (mood === "calm" || mood === "worried") drawBrows(g, face, customer.trait);
   drawMouth(g, face, mood, customer.trait === "chatty");
+  look?.front.forEach((shape) => drawShape(g, face, shape));
   drawProp(g, r, face, customer);
 
   if (customer.servedFor === null) {
@@ -154,10 +159,30 @@ function drawBody(g: G, { x, y, r }: Face, bottom: number, { id, regular }: Cust
   });
 }
 
-function drawScarf(g: G, { x, y, r }: Face): void {
-  g.fillStyle(SCARF);
-  g.fillRoundedRect(x - r * 0.85, y + r * 0.78, r * 1.7, r * 0.36, r * 0.15);
-  g.fillRect(x + r * 0.3, y + r * 0.9, r * 0.36, r * 0.75);
+/** 얼굴 기준 좌표의 도형을 자리에 맞춰 그린다. */
+function drawShape(g: G, { x, y, r }: Face, shape: Shape): void {
+  if (shape.line === undefined) g.fillStyle(shape.color);
+  else g.lineStyle(shape.line * r, shape.color);
+  const outline = shape.line !== undefined;
+  switch (shape.kind) {
+    case "circle": {
+      const [cx, cy, radius] = [x + shape.x * r, y + shape.y * r, shape.r * r];
+      if (outline) g.strokeCircle(cx, cy, radius);
+      else g.fillCircle(cx, cy, radius);
+      break;
+    }
+    case "rect": {
+      const box = [x + shape.x * r, y + shape.y * r, shape.w * r, shape.h * r, shape.radius * r] as const;
+      if (outline) g.strokeRoundedRect(...box);
+      else g.fillRoundedRect(...box);
+      break;
+    }
+    case "poly":
+      g.fillPoints(
+        shape.points.map(([px, py]) => ({ x: x + px * r, y: y + py * r }) as Phaser.Math.Vector2),
+        true,
+      );
+  }
 }
 
 function drawEyes(g: G, { x, y, r }: Face, mood: Mood, pondering: boolean): void {

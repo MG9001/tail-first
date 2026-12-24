@@ -7,9 +7,12 @@ import {
   orderSize,
   pickRegular,
   pickTrait,
+  toVisitors,
   type Order,
+  type Visitor,
 } from "../src/core/orders";
 import type { FillingId } from "../src/config/balance";
+import type { Regular } from "../src/core/pack";
 import { seeded, sequence } from "./rng";
 
 const OPEN: FillingId[] = ["redbean", "custard", "sweetpotato"];
@@ -96,7 +99,7 @@ describe("pickRegular", () => {
       const rng = seeded(seed);
       let seen: string[] = [];
       const names = Array.from({ length: 4 }, () => {
-        const picked = pickRegular(["redbean", "custard"], seen, rng);
+        const picked = pickRegular([], ["redbean", "custard"], seen, rng);
         seen = picked.seen;
         return picked.regular.name;
       });
@@ -146,5 +149,87 @@ describe("changeOrder", () => {
 
   it("바꿀 속이 없으면 null", () => {
     expect(changeOrder({ redbean: 1, custard: 1 }, ["redbean", "custard"], seeded(1))).toBeNull();
+  });
+});
+
+describe("안 먹는 속", () => {
+  it("주문에 넣지 않는다", () => {
+    const rng = seeded(7);
+    for (let i = 0; i < 1000; i++) {
+      const kinds = orderKinds(createOrder(OPEN, 3, rng, "sweetpotato", "custard"));
+      expect(kinds).toContain("sweetpotato");
+      expect(kinds).not.toContain("custard");
+    }
+  });
+
+  it("좋아하는 속이 안 열렸을 때도 넣지 않는다", () => {
+    const rng = seeded(7);
+    for (let i = 0; i < 500; i++) {
+      expect(orderKinds(createOrder(["redbean", "custard"], 3, rng, "cheese", "redbean"))).toEqual([
+        "custard",
+      ]);
+    }
+  });
+});
+
+describe("수첩의 단골", () => {
+  const person = (id: string, more: Partial<Visitor> = {}): Visitor => ({
+    id,
+    name: "이름이 같은 손님",
+    favorite: "secret",
+    ...more,
+  });
+  /** count번 오는 동안의 번호 */
+  function visits(book: readonly Visitor[], count: number, seed: number): (string | undefined)[] {
+    const rng = seeded(seed);
+    let seen: string[] = [];
+    return Array.from({ length: count }, () => {
+      const picked = pickRegular(book, ["redbean", "custard"], seen, rng);
+      seen = picked.seen;
+      return picked.regular.id;
+    });
+  }
+
+  it("좋아하는 속이 안 열렸어도 수첩의 단골이 한 번씩 다 온 뒤에 다시 돈다", () => {
+    const book = ["a", "b", "c"].map((id) => person(id));
+    const firsts = new Set<string | undefined>();
+    for (let seed = 1; seed <= 50; seed++) {
+      const ids = visits(book, 6, seed);
+      expect(new Set(ids.slice(0, 3))).toEqual(new Set(["a", "b", "c"]));
+      expect(new Set(ids.slice(3))).toEqual(new Set(["a", "b", "c"]));
+      firsts.add(ids[0]);
+    }
+    expect(firsts.size).toBe(3);
+  });
+
+  it("생일 단골이 가장 먼저이고, 둘이면 둘 다 먼저다. 다시 돌 때도 그렇다", () => {
+    const book = [person("a"), person("b", { birthday: true }), person("c"), person("d", { birthday: true })];
+    for (let seed = 1; seed <= 50; seed++) {
+      const ids = visits(book, 8, seed);
+      expect(new Set(ids.slice(0, 2))).toEqual(new Set(["b", "d"]));
+      expect(new Set(ids.slice(4, 6))).toEqual(new Set(["b", "d"]));
+    }
+  });
+
+  it("한 명이면 매번 그 사람이다", () => {
+    expect(visits([person("a")], 4, 1)).toEqual(["a", "a", "a", "a"]);
+  });
+});
+
+describe("toVisitors", () => {
+  it("영업에 필요한 것만 넘기고 오늘 생일인지 적는다", () => {
+    const regular: Regular = {
+      id: "a",
+      name: "손님",
+      avatar: { hair: 1, glasses: 0, hat: 0, scarf: 1 },
+      favorite: "redbean",
+      avoid: "cheese",
+      lines: ["안녕"],
+      birthday: "12-24",
+      memoryText: "비밀",
+    };
+    const { birthday: _, memoryText: __, ...kept } = regular;
+    expect(toVisitors([regular], new Date(2026, 11, 24))).toEqual([{ ...kept, birthday: true }]);
+    expect(toVisitors([regular], new Date(2026, 11, 25))).toEqual([{ ...kept, birthday: false }]);
   });
 });

@@ -8,6 +8,7 @@ const base: Completion = {
   combo: 3,
   regularInTime: true,
   hasty: false,
+  birthday: false,
 };
 
 describe("bunPrice", () => {
@@ -17,6 +18,23 @@ describe("bunPrice", () => {
     expect(bunPrice("redbean", "perfect")).toBe(16);
     expect(bunPrice("custard", "under")).toBe(6);
     expect(bunPrice("mintchoco", "under")).toBe(7);
+  });
+});
+
+describe("생일", () => {
+  it("붕어빵 값은 판정까지 계산한 뒤 두 배다", () => {
+    expect(bunPrice("redbean", "perfect", true)).toBe(32);
+    expect(bunPrice("redbean", "light", true)).toBe(20);
+    expect(bunPrice("custard", "under", true)).toBe(12);
+  });
+
+  it("완성 보너스만 두 배이고 콤보와 단골 보너스는 그대로다", () => {
+    expect(completionPay({ ...base, birthday: true })).toEqual({
+      order: 12,
+      combo: 3,
+      regular: 15,
+      tip: 0,
+    });
   });
 });
 

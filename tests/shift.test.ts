@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMold, fill, pour } from "../src/core/baking";
 import { livesLeft, SCORE_RULES } from "../src/core/modes/score";
-import { ALLEY_REGULARS, orderSize, type Rng, type TraitId } from "../src/core/orders";
+import { ALLEY_REGULARS, orderSize, type Rng, type TraitId, type Visitor } from "../src/core/orders";
 import {
   advanceShift,
   createShift,
@@ -289,6 +289,65 @@ describe("단골", () => {
     const next = advanceShift(freed, STEP, PATIENT, seeded(1)).state;
     expect(next.seats[0]!.id).toBe(7);
     expect(next.queue).toEqual([dallae, guest(8), guest(9)]);
+  });
+});
+
+describe("수첩의 단골이 오는 판", () => {
+  const visitor = (id: string, more: Partial<Visitor> = {}): Visitor => ({
+    id,
+    name: `손님 ${id}`,
+    favorite: "secret",
+    ...more,
+  });
+  const withBook = (...regulars: Visitor[]): ShiftRules => ({ ...PATIENT, regulars });
+
+  /** 손님을 바로 보내며 count명이 올 때까지 돌린다 */
+  function visit(rules: ShiftRules, count: number, seed: number) {
+    const rng = seeded(seed);
+    const guests: Guest[] = [];
+    const events: ShiftEvent[] = [];
+    let state = createShift(rules);
+    while (state.arrivals < count) {
+      const before = state.arrivals;
+      const result = advanceShift({ ...state, seats: [null, null, null] }, STEP, rules, rng);
+      state = result.state;
+      events.push(...result.events);
+      if (state.arrivals > before) guests.push(state.seats[0]!);
+    }
+    return { guests, events };
+  }
+
+  it("다섯 번째 손님마다 오고 생일 단골이 가장 먼저다", () => {
+    const rules = withBook(visitor("a"), visitor("b", { birthday: true }), visitor("c"));
+    for (let seed = 1; seed <= 20; seed++) {
+      const { guests } = visit(rules, 16, seed);
+      const regulars = guests.filter((g) => g.regular !== null);
+      expect(regulars.map((g) => g.id)).toEqual([5, 10, 15]);
+      expect(regulars[0]!.regular!.id).toBe("b");
+      expect(new Set(regulars.map((g) => g.regular!.id)).size).toBe(3);
+    }
+  });
+
+  it("좋아하는 속이 안 열렸으면 실제 주문에 든 속을 예고한다", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { guests, events } = visit(withBook(visitor("a", { avoid: "redbean" })), 5, seed);
+      expect(guests[4]!.order).toHaveProperty("custard");
+      expect(events.find((e) => e.type === "regularNotice")).toMatchObject({ filling: "custard" });
+    }
+  });
+
+  it("자리에 설 때 한마디 가운데 하나를 한다. 없으면 말하지 않는다", () => {
+    const lines = ["하나", "둘"];
+    const said = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const { events } = visit(withBook(visitor("a", { lines })), 5, seed);
+      const spoken = events.filter((e) => e.type === "regularLine");
+      expect(spoken).toHaveLength(1);
+      said.add(spoken[0]!.text);
+    }
+    expect(said).toEqual(new Set(lines));
+    const quietOne = visit(withBook(visitor("a", { lines: [] })), 5, 1);
+    expect(types(quietOne.events)).not.toContain("regularLine");
   });
 });
 

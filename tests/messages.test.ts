@@ -22,6 +22,8 @@ describe("unlockMessage", () => {
     expect(unlockMessage("mintchoco")).toBe("민트초코 등장! 천천히 익어요");
     expect(unlockMessage("cheese")).toBe("치즈 등장! 금방 익어요");
     expect(unlockMessage("secret")).toBe("비밀 속 등장! 팥처럼 익어요");
+    expect(unlockMessage("secret", "김치")).toBe("김치 등장! 팥처럼 익어요");
+    expect(unlockMessage("cheese", "김치")).toBe("치즈 등장! 금방 익어요");
   });
 });
 
@@ -35,6 +37,12 @@ describe("잠깐 알림", () => {
     expect(bannerFor(notices, null, 0)?.text).toContain("치즈");
     notices = tickNotices(notices, NOTICE_SEC);
     expect(notices).toEqual([]);
+  });
+
+  it("단골의 한마디는 하던 알림 뒤에 보여 준다", () => {
+    let notices = noteEvent(unlock([], "cheese"), { type: "regularLine", seat: 0, text: "안녕" });
+    notices = tickNotices(notices, NOTICE_SEC);
+    expect(bannerFor(notices, null, 0)).toEqual({ text: "“안녕”", filling: null });
   });
 
   it("진열대가 찬 것은 바로 알리고, 하던 알림은 그 뒤에 이어진다", () => {
@@ -66,6 +74,10 @@ describe("bannerFor", () => {
       text: "두부집 달래 님이 골목에 들어섰어요",
       filling: "redbean",
     });
+    const birthday = { ...DALLAE, regular: { ...DALLAE.regular, birthday: true } };
+    expect(bannerFor([], birthday, 0)?.text).toBe("오늘 생일인 두부집 달래 님이 골목에 들어섰어요");
+    const other = { ...DALLAE, order: { custard: 1, cheese: 1 } };
+    expect(bannerFor([], other, 0)?.filling).toBe("custard"); // 좋아하는 속이 안 열렸을 때
     expect(bannerFor([], null, 2)).toEqual({ text: "줄 2명", filling: null });
     expect(bannerFor([], null, 0)).toBeNull();
   });

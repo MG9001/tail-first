@@ -95,7 +95,8 @@ function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftR
   };
 
   let combo = bun.grade === "under" ? 0 : state.combo;
-  let amount = bunPrice(bun.filling, bun.grade);
+  const birthday = customer.regular?.birthday === true;
+  let amount = bunPrice(bun.filling, bun.grade, birthday);
   let seats = state.seats.map((c, i) => (i === seat ? given : c));
   const events: ShiftEvent[] = [];
 
@@ -108,6 +109,7 @@ function hand(state: ShiftState, seat: number, customer: Customer, rules: ShiftR
       combo,
       regularInTime: inRegularBonus(given, rules),
       hasty: given.trait === "hasty",
+      birthday,
     });
     amount += pay.order + pay.combo + pay.regular + pay.tip;
     const regularBonus = pay.regular > 0;

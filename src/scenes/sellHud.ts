@@ -8,6 +8,7 @@ import {
   type ShiftRules,
   type ShiftState,
 } from "../core/shift";
+import { fillingName } from "../core/pack";
 import { COLOR, panel, stamp, type G } from "./draw";
 import { bubbleItems, countLeft, livesNumber, seatParts } from "./drawSell";
 import { eventPopup, pickLane, type Banner } from "./messages";
@@ -60,7 +61,10 @@ export class SellHud {
   private readonly lanes = new Map<string, ({ order: number; label: Text } | undefined)[]>();
   private popupCount = 0;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly secretName?: string,
+  ) {}
 
   relayout(layout: SellLayout, open: readonly FillingId[], tutorial: boolean): void {
     this.layout = layout;
@@ -86,8 +90,9 @@ export class SellHud {
       fixed: [
         this.centered(layout.pause, 15, tutorial ? "건너뛰기" : "정지"),
         ...layout.fillings.map((r, i) => {
-          const name = BALANCE.fillings.find(({ id }) => id === open[i])?.name;
-          return this.text(r.x + r.w / 2, r.y + r.h - 11, 13, name);
+          const label = this.text(r.x + r.w / 2, r.y + r.h - 11, 13, fillingName(open[i]!, this.secretName));
+          fit(label, r.w - 4);
+          return label;
         }),
       ],
     };
@@ -113,6 +118,7 @@ export class SellHud {
     labels.seats.forEach(({ name, counts }, i) => {
       const customer = state.seats[i] ?? null;
       name.setText(customer?.regular?.name ?? "");
+      fit(name, this.layout.seats[i]!.w - 8);
       if (customer !== null) colorText(name, isNameLit(customer, rules) ? DARK_TEXT : LIGHT_TEXT);
 
       const waiting = customer !== null && customer.servedFor === null;

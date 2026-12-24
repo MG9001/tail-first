@@ -1,6 +1,7 @@
 import { BALANCE, type FillingId } from "../config/balance";
 import type { Grade } from "../core/baking";
-import type { ShiftEvent, ShiftState } from "../core/shift";
+import { sureFilling, type ShiftEvent, type ShiftState } from "../core/shift";
+import { fillingName } from "../core/pack";
 
 export const GRADE_LABEL: Record<Grade, string> = {
   under: "덜 익음",
@@ -10,11 +11,11 @@ export const GRADE_LABEL: Record<Grade, string> = {
 };
 
 /** 새 속재료의 이름과 특징 */
-export function unlockMessage(filling: FillingId): string {
-  const { name, heatRate } = BALANCE.fillings.find(({ id }) => id === filling)!;
+export function unlockMessage(filling: FillingId, secretName?: string): string {
+  const { heatRate } = BALANCE.fillings.find(({ id }) => id === filling)!;
   const speed =
     heatRate > 1 ? "금방 익어요" : heatRate < 1 ? "천천히 익어요" : "팥처럼 익어요";
-  return `${name} 등장! ${speed}`;
+  return `${fillingName(filling, secretName)} 등장! ${speed}`;
 }
 
 /** 안내 줄에 보일 글과, 있으면 함께 그릴 속 무늬 */
@@ -32,11 +33,18 @@ export const NOTICE_SEC = 2.5;
 
 const TRAY_FULL = "진열대가 가득 찼어요";
 
-/** 새 속은 차례를 기다리고, 진열대가 찬 것은 방금 누른 일의 답이라 바로 보인다. */
-export function noteEvent(notices: readonly Notice[], event: ShiftEvent): readonly Notice[] {
+/** 새 속과 단골의 한마디는 차례를 기다리고, 진열대가 찬 것은 방금 누른 일의 답이라 바로 보인다. */
+export function noteEvent(
+  notices: readonly Notice[],
+  event: ShiftEvent,
+  secretName?: string,
+): readonly Notice[] {
   if (event.type === "unlocked") {
     const { filling } = event;
-    return [...notices, { text: unlockMessage(filling), filling, left: NOTICE_SEC }];
+    return [...notices, { text: unlockMessage(filling, secretName), filling, left: NOTICE_SEC }];
+  }
+  if (event.type === "regularLine") {
+    return [...notices, { text: `“${event.text}”`, filling: null, left: NOTICE_SEC }];
   }
   if (event.type === "trayFull") {
     const others = notices.filter(({ text }) => text !== TRAY_FULL);
@@ -61,8 +69,9 @@ export function bannerFor(
   const [notice] = notices;
   if (notice !== undefined) return { text: notice.text, filling: notice.filling };
   if (upcoming !== null) {
-    const { name, favorite } = upcoming.regular;
-    return { text: `${name} 님이 골목에 들어섰어요`, filling: favorite };
+    const { name, birthday } = upcoming.regular;
+    const who = birthday ? `오늘 생일인 ${name}` : name;
+    return { text: `${who} 님이 골목에 들어섰어요`, filling: sureFilling(upcoming.order) };
   }
   return queueLength > 0 ? { text: `줄 ${queueLength}명`, filling: null } : null;
 }
@@ -101,7 +110,8 @@ export function eventPopup(event: ShiftEvent): Popup | null {
       return onSeat("덤!", event.seat);
     case "baked":
       return { text: GRADE_LABEL[event.grade], place: "molds", index: event.mold };
-    case "regularNotice": // 아래 셋은 안내 줄에 나온다
+    case "regularNotice": // 아래 넷은 안내 줄에 나온다
+    case "regularLine":
     case "trayFull":
     case "unlocked":
     case "over":

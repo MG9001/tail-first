@@ -22,6 +22,7 @@ export const SCORE_RULES: ShiftRules = {
   firstArrivalSec: BALANCE.score.firstArrivalSec,
   traitChance: BALANCE.score.traitChance,
   regularEvery: BALANCE.score.regularEvery,
+  regulars: [],
   regularBonusWithinSec: BALANCE.regularFirst.bonusWithinSec,
   arrivalSec: (elapsed) => ramp(BALANCE.score.arrivalSec, elapsed),
   patienceSec: (elapsed) => ramp(BALANCE.score.patienceSec, elapsed),

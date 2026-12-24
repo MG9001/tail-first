@@ -25,6 +25,7 @@ import {
   tutorialTarget,
   type TutorialState,
 } from "../core/tutorial";
+import type { Visitor } from "../core/orders";
 import type { RunResult } from "../storage/save";
 import { COLOR, drawMold, gradedBun, panel, stamp, type G } from "./draw";
 import { drawCustomer, drawHearts, seatParts } from "./drawSell";
@@ -36,6 +37,9 @@ import { contains, VIEW_WIDTH, type Rect } from "./view";
 
 export interface SellSceneData {
   kind: "tutorial" | "score";
+  /** 오늘 올 수첩의 단골. 비었으면 골목 주민이 온다 */
+  regulars: readonly Visitor[];
+  secretName?: string;
   onTutorialEnd(): void;
   onPause(): void;
   onEnd(result: RunResult): void;
@@ -49,6 +53,7 @@ const START_GUARD_SEC = 0.3;
 /** 영업 장면. 규칙은 core가 정하고, 여기서는 상태를 그리고 누른 곳을 전달한다. */
 export class SellScene extends Phaser.Scene {
   private hooks!: SellSceneData;
+  private scoreRules: ShiftRules = SCORE_RULES;
   private shift: ShiftState = createShift(SCORE_RULES);
   /** 튜토리얼 중일 때만 있다 */
   private tutorial: TutorialState | null = null;
@@ -73,7 +78,8 @@ export class SellScene extends Phaser.Scene {
   /** 다시 하기도 같은 장면을 다시 시작하므로 모든 값을 여기서 되돌린다. */
   init(hooks: SellSceneData): void {
     this.hooks = hooks;
-    this.shift = createShift(SCORE_RULES);
+    this.scoreRules = { ...SCORE_RULES, regulars: hooks.regulars };
+    this.shift = createShift(this.scoreRules);
     this.tutorial = hooks.kind === "tutorial" ? createTutorial() : null;
     this.filling = "redbean";
     this.trayPick = null;
@@ -86,7 +92,7 @@ export class SellScene extends Phaser.Scene {
 
   create(): void {
     this.g = this.add.graphics();
-    this.hud = new SellHud(this);
+    this.hud = new SellHud(this, this.hooks.secretName);
     this.relayout();
 
     this.input.on("pointerdown", this.onDown, this);
@@ -129,7 +135,7 @@ export class SellScene extends Phaser.Scene {
   }
 
   private get rules(): ShiftRules {
-    return this.tutorial === null ? SCORE_RULES : TUTORIAL_RULES;
+    return this.tutorial === null ? this.scoreRules : TUTORIAL_RULES;
   }
 
   private get open(): readonly FillingId[] {
@@ -154,7 +160,7 @@ export class SellScene extends Phaser.Scene {
       return;
     }
     this.notices = tickNotices(this.notices, deltaSec);
-    this.apply(advanceShift(this.shift, deltaSec, SCORE_RULES, Math.random));
+    this.apply(advanceShift(this.shift, deltaSec, this.scoreRules, Math.random));
   }
 
   private apply({ state, events }: ShiftResult): void {
@@ -167,7 +173,10 @@ export class SellScene extends Phaser.Scene {
   }
 
   private report(events: readonly ShiftEvent[]): void {
-    this.notices = events.reduce(noteEvent, this.notices);
+    this.notices = events.reduce(
+      (notices, event) => noteEvent(notices, event, this.hooks.secretName),
+      this.notices,
+    );
     this.hud.popups(events);
     if (events.some((event) => event.type === "over")) this.finish();
   }
@@ -215,12 +224,12 @@ export class SellScene extends Phaser.Scene {
 
   private onSeat(seat: number): void {
     if (this.tutorial !== null) this.tutorial = tapTutorialSeat(this.tutorial, seat);
-    else this.apply(tapSeat(this.shift, seat, SCORE_RULES));
+    else this.apply(tapSeat(this.shift, seat, this.scoreRules));
   }
 
   private onMold(index: number): void {
     if (this.tutorial !== null) this.tutorial = tapTutorialMold(this.tutorial, index);
-    else this.apply(tapMold(this.shift, index, this.filling, SCORE_RULES));
+    else this.apply(tapMold(this.shift, index, this.filling, this.scoreRules));
   }
 
   private onFilling(filling: FillingId): void {

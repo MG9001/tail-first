@@ -3,12 +3,13 @@ import { advance, clampDelta, createMold, type Bun, type Grade, type Mold } from
 import {
   changeOrder,
   createOrder,
+  orderKinds,
   pickRegular,
   pickTrait,
-  type AlleyRegular,
   type Order,
   type Rng,
   type TraitId,
+  type Visitor,
 } from "./orders";
 
 export { discardBun, inRegularBonus, tapMold, tapSeat } from "./shiftActions";
@@ -25,6 +26,8 @@ export interface ShiftRules {
   readonly traitChance: number;
   /** null이면 단골이 오지 않는다 */
   readonly regularEvery: number | null;
+  /** 오늘 올 수첩의 단골. 비었으면 골목 주민이 단골 역할을 한다 */
+  readonly regulars: readonly Visitor[];
   readonly regularBonusWithinSec: number;
   arrivalSec(elapsed: number): number;
   patienceSec(elapsed: number): number;
@@ -37,7 +40,7 @@ export interface ShiftRules {
 export interface Guest {
   /** 도착 순번, 1부터 */
   readonly id: number;
-  readonly regular: AlleyRegular | null;
+  readonly regular: Visitor | null;
   readonly trait: TraitId | null;
   readonly order: Order;
 }
@@ -69,7 +72,7 @@ export interface ShiftState {
   readonly arrivals: number;
   readonly nextArrivalAt: number;
   /** 예고했지만 아직 오지 않은 단골 */
-  readonly upcoming: { readonly regular: AlleyRegular; readonly order: Order } | null;
+  readonly upcoming: { readonly regular: Visitor; readonly order: Order } | null;
   readonly regularsSeen: readonly string[];
   /** 지금까지 자리에 선 손님 수 */
   readonly seated: number;
@@ -82,6 +85,7 @@ export interface ShiftState {
 
 export type ShiftEvent =
   | { type: "regularNotice"; name: string; filling: FillingId }
+  | { type: "regularLine"; seat: number; text: string }
   | { type: "left"; seat: number }
   | { type: "disappointed"; seat: number }
   | { type: "orderChanged"; seat: number }
@@ -212,6 +216,9 @@ function nextRegularAt(state: ShiftState, every: number, rules: ShiftRules): num
   return at;
 }
 
+/** 단골의 주문에 꼭 들어가는 속. 좋아하는 속이 안 열렸으면 다른 속이다 */
+export const sureFilling = (order: Order): FillingId => orderKinds(order)[0]!;
+
 /** 도착이 가까운 단골을 골라 주문을 정하고 한 번만 예고한다. */
 function noticeRegular(state: ShiftState, rules: ShiftRules, rng: Rng): ShiftResult {
   if (rules.regularEvery === null || state.upcoming !== null) return { state, events: [] };
@@ -220,11 +227,12 @@ function noticeRegular(state: ShiftState, rules: ShiftRules, rng: Rng): ShiftRes
   if (wait > BALANCE.regularFirst.noticeSec + BALANCE.maxDeltaSec) return { state, events: [] };
 
   const open = rules.openFillings(state.score);
-  const { regular, seen } = pickRegular(open, state.regularsSeen, rng);
-  const order = createOrder(open, rules.orderMax(state.elapsed), rng, regular.favorite);
+  const { regular, seen } = pickRegular(rules.regulars, open, state.regularsSeen, rng);
+  const { favorite, avoid } = regular;
+  const order = createOrder(open, rules.orderMax(state.elapsed), rng, favorite, avoid);
   return {
     state: { ...state, upcoming: { regular, order }, regularsSeen: seen },
-    events: [{ type: "regularNotice", name: regular.name, filling: regular.favorite }],
+    events: [{ type: "regularNotice", name: regular.name, filling: sureFilling(order) }],
   };
 }
 
@@ -250,18 +258,22 @@ function arrive(state: ShiftState, rules: ShiftRules, rng: Rng): ShiftState {
   return { ...next, queue: [...queue, guest] };
 }
 
-/** 줄의 앞에서부터 빈자리에 세운다. 인내심은 이때의 값으로 정한다. */
-function seatFromQueue(state: ShiftState, rules: ShiftRules): ShiftState {
+/** 줄의 앞에서부터 빈자리에 세운다. 인내심은 이때의 값으로 정하고, 단골은 한마디를 한다. */
+function seatFromQueue(state: ShiftState, rules: ShiftRules, rng: Rng): ShiftResult {
+  const events: ShiftEvent[] = [];
   const queue = [...state.queue];
   let { seated } = state;
-  const seats = state.seats.map((customer) => {
+  const seats = state.seats.map((customer, seat) => {
     if (customer !== null) return customer;
     const guest = queue.shift();
     if (guest === undefined) return null;
     seated += 1;
+    const lines = guest.regular?.lines ?? [];
+    const text = lines[Math.floor((lines.length > 1 ? rng() : 0) * lines.length)];
+    if (text !== undefined) events.push({ type: "regularLine", seat, text });
     return seatGuest(guest, rules.patienceSec(state.elapsed), seated);
   });
-  return { ...state, seats, queue, seated };
+  return { state: { ...state, seats, queue, seated }, events };
 }
 
 /** 한 프레임을 진행한다. 시간 제한은 여기서 한 번만 걸어 굽기와 손님에게 같은 시간이 흐른다. */
@@ -280,6 +292,10 @@ export function advanceShift(
   }
   const noticed = noticeRegular(sold.state, rules, rng);
   // 먼저 앉혀야 방금 난 자리만큼 줄이 줄어 다음 손님이 올 수 있다
-  const arrived = arrive(seatFromQueue(noticed.state, rules), rules, rng);
-  return { state: seatFromQueue(arrived, rules), events: [...sold.events, ...noticed.events] };
+  const waited = seatFromQueue(noticed.state, rules, rng);
+  const arrived = seatFromQueue(arrive(waited.state, rules, rng), rules, rng);
+  return {
+    state: arrived.state,
+    events: [...sold.events, ...noticed.events, ...waited.events, ...arrived.events],
+  };
 }
