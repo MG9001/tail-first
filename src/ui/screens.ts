@@ -1,11 +1,10 @@
-import { drawAlley } from "../art/alley";
-import { artCanvas } from "../art/paper";
+import { artCanvas } from "../art/clay";
 import { drawMorak, type MorakMood } from "../art/people";
-import { drawHero, RECORD_LABEL } from "../art/posters";
+import { drawHero, HERO_GROUND, RECORD_LABEL } from "../art/posters";
 import { BALANCE } from "../config/balance";
 import type { RecordKey } from "../core/modes/score";
 import type { BestRecord, RunResult, Settings } from "../storage/save";
-import { buttonMaker, el, show, switchRow } from "./dom";
+import { buttonMaker, el, paintAlley, show, switchRow } from "./dom";
 
 /** 종료 화면은 한창 누르는 중에 갑자기 뜰 수 있어 더 오래 막는다 */
 const RESULT_GUARD_MS = 1000;
@@ -14,8 +13,8 @@ export const warmth = (amount: number): string => `${amount.toLocaleString("ko-K
 
 const morakArt = (mood: MorakMood): HTMLCanvasElement =>
   artCanvas("morak", 96, 100, (ctx) => {
-    ctx.translate(48, 58);
-    drawMorak(ctx, 34, mood);
+    ctx.translate(48, 53);
+    drawMorak(ctx, 1.26, mood);
   });
 
 /** 이름과 값을 한 줄씩 보여 주는 표 */
@@ -30,7 +29,7 @@ function table(rows: readonly (readonly [string, string])[]): HTMLElement {
 }
 
 /** 시작 화면의 수레가 서는 자리. 짧은 화면에서는 그림을 줄여 단추를 위로 올린다 */
-const heroHeight = (): number => Math.round(Math.min(Math.max(window.innerHeight * 0.42, 210), 310));
+const heroHeight = (): number => Math.round(Math.min(Math.max(window.innerHeight * 0.62 - 124, 214), 390));
 
 export function showHome(p: {
   record: RecordKey;
@@ -45,6 +44,7 @@ export function showHome(p: {
   onSettings(): void;
 }): void {
   const height = heroHeight();
+  const width = Math.min(window.innerWidth, 392);
   const stats = el("dl", "stats");
   for (const [name, value] of [
     ["최고 기록", warmth(p.best.score)],
@@ -61,28 +61,22 @@ export function showHome(p: {
   show(
     "home",
     "꼬리부터 한입",
-    [artCanvas("hero", 328, height, (ctx) => drawHero(ctx, 328, height)), stats],
+    [artCanvas("hero", width, height, (ctx) => drawHero(ctx, width, height)), stats],
     [
       { label: RECORD_LABEL[p.record], kind: "primary", onPress: p.onStart },
       { label: hardLabel, kind: p.hardUnlocked ? "secondary" : "small", disabled: !p.hardUnlocked, onPress: p.onHard },
-      { label: "장비 가게", kind: "tile", onPress: p.onShop },
-      { label: "단골 수첩", kind: "tile", onPress: p.onNotebook },
-      { label: "설정", kind: "tile", onPress: p.onSettings },
+      { label: "장비 가게", kind: "tile", icon: "shop", onPress: p.onShop },
+      { label: "단골 수첩", kind: "tile", icon: "notebook", onPress: p.onNotebook },
+      { label: "설정", kind: "tile", icon: "settings", onPress: p.onSettings },
     ],
   );
   paintHomeBackground(height);
 }
 
-/** 골목은 화면 크기에 맞춰 그리고, 땅을 수레 바퀴에 맞춘다 */
+/** 땅을 수레 바퀴에 맞춘다 */
 function paintHomeBackground(hero: number): void {
-  const screen = document.querySelector<HTMLElement>(".screen-home");
   const wheels = document.querySelector<HTMLElement>(".hero");
-  if (!screen || !wheels) return;
-  const [w, h] = [screen.clientWidth, screen.clientHeight];
-  if (w === 0 || h === 0) return;
-  const ground = wheels.getBoundingClientRect().top + hero - 17;
-  const alley = artCanvas("home-alley", w, h, (ctx) => drawAlley(ctx, w, h, ground, { x: w * 0.86, y: 46, r: 20 }));
-  screen.prepend(alley);
+  if (wheels) paintAlley(wheels.getBoundingClientRect().top + hero - HERO_GROUND - 26);
 }
 
 export function showSettings(p: {

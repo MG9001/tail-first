@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BALANCE } from "../src/config/balance";
-import { bakeColor } from "../src/art/palette";
+import { bakeColor, BUN_COLOR } from "../src/art/palette";
 import { MODES, VIEW_WIDTH, createLayout } from "../src/scenes/view";
 import { PHONES, phoneView } from "./phones";
 
@@ -30,8 +30,14 @@ describe("화면 배치", () => {
 });
 
 describe("굽기 색", () => {
-  const BROWN = 0xa85e2a;
-  const BLACK = 0x1c1716;
+  const { perfect: BROWN, burnt: BLACK } = BUN_COLOR;
+
+  it("익을수록 어두워져 흑백으로 봐도 네 단계가 구분된다", () => {
+    const luma = (color: number): number =>
+      0.299 * (color >> 16) + 0.587 * ((color >> 8) & 0xff) + 0.114 * (color & 0xff);
+    const steps = [BUN_COLOR.under, BUN_COLOR.light, BUN_COLOR.perfect, BUN_COLOR.burnt].map(luma);
+    steps.slice(1).forEach((value, i) => expect(steps[i]! - value).toBeGreaterThan(30));
+  });
 
   it.each([BALANCE.doneness.perfectTo, BALANCE.doneness.perfectToUpgraded])(
     "%s부터 바로 탄 색이고, 직전에 어두워지며 경고한다",

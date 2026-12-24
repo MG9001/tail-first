@@ -1,7 +1,7 @@
 import type { RecordKey } from "../core/modes/score";
-import { drawAlley, drawCart, drawLogo } from "./alley";
+import { drawAlley, drawAwning, drawCart, drawLogo } from "./alley";
+import { box, clay, word, type Ctx } from "./clay";
 import { COLOR, css } from "./palette";
-import { box, FONT, paper, type Ctx } from "./paper";
 
 export const RECORD_LABEL: Record<RecordKey, string> = {
   normal: "오늘의 장사",
@@ -9,10 +9,15 @@ export const RECORD_LABEL: Record<RecordKey, string> = {
   hard: "하드 난이도",
 };
 
-/** 시작 화면 위쪽의 게임 이름과 수레. 땅은 높이 h의 끝에 있다. 바탕은 비어 있다 */
+/** 수레 바퀴가 닿는 땅은 그림의 끝에서 이만큼 위다 */
+export const HERO_GROUND = 12;
+
+/** 시작 화면 위쪽의 게임 이름과 수레. 바탕은 비어 있다 */
 export function drawHero(ctx: Ctx, w: number, h: number): void {
-  drawLogo(ctx, w / 2, h * 0.24, Math.min(w * 0.72, h * 0.82));
-  drawCart(ctx, w / 2, h - 7, h * 0.265, "joy");
+  const cart = Math.min(h * 0.29, w * 0.31);
+  const room = h - HERO_GROUND - cart * 1.9;
+  drawLogo(ctx, w / 2, room * 0.5 + 2, Math.min(w * 0.67, room * 1.66));
+  drawCart(ctx, w / 2, h - HERO_GROUND, cart, "joy");
 }
 
 export const RESULT_SIZE = { w: 1080, h: 1350 } as const;
@@ -30,19 +35,14 @@ export function drawResultPoster(ctx: Ctx, { score, combo, record, isNewBest }: 
   // 360 x 450 좌표로 그린다
   ctx.scale(3, 3);
   const [w, h] = [360, 450];
-  drawAlley(ctx, w, h, 262, { x: 306, y: 52, r: 20 });
-  drawLogo(ctx, w / 2 - 12, 66, 210);
-  drawCart(ctx, w / 2, 282, 78, "joy");
-  paper(ctx, COLOR.cream, box(28, 300, 304, 124, 14), 1, { lift: 4, edge: 1.4 });
-  const text = (value: string, y: number, size: number, color: number): void => {
-    ctx.fillStyle = css(color);
-    ctx.font = `800 ${size}px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(value, w / 2, y, 280);
-  };
-  text(isNewBest ? `${RECORD_LABEL[record]} · 새 최고 기록!` : RECORD_LABEL[record], 322, 14, COLOR.brown);
-  text(`${score.toLocaleString("ko-KR")} 온기`, 360, 42, COLOR.ironDark);
-  text(`최고 콤보 ${combo}`, 400, 17, COLOR.ironDark);
+  drawAlley(ctx, w, h, 286, { x: 324, y: 34, r: 15 });
+  drawLogo(ctx, w / 2 - 4, 63, 196);
+  drawCart(ctx, w / 2, 304, 90, "joy");
+  clay(ctx, COLOR.cream, box(26, 318, 308, 118, 20), { lift: 5, depth: 5 });
+  drawAwning(ctx, 40, 316, 280, 15, 14);
+  const text = (value: string, y: number, size: number, color: number): void => word(ctx, value, w / 2, y, size, css(color), 280);
+  text(isNewBest ? `${RECORD_LABEL[record]} · 새 최고 기록!` : RECORD_LABEL[record], 348, 15, 0xc4502a);
+  text(`${score.toLocaleString("ko-KR")} 온기`, 381, 40, COLOR.ink);
+  text(`최고 콤보 ${combo}`, 415, 17, COLOR.ink);
   ctx.restore();
 }

@@ -1,4 +1,4 @@
-import { artCanvas } from "../art/paper";
+import { artCanvas } from "../art/clay";
 import { drawUpgrade } from "../art/props";
 import { BALANCE } from "../config/balance";
 import type { UpgradeId } from "../core/modes/score";

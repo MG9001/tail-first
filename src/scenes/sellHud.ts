@@ -10,8 +10,8 @@ import {
 } from "../core/shift";
 import { fillingName } from "../core/pack";
 import { COLOR } from "../art/palette";
-import { FONT } from "../art/paper";
-import { bubbleItems, countLeft, isNarrow, livesNumber, putCard, putStamp, seatParts } from "./drawSell";
+import { FONT } from "../art/clay";
+import { bubbleItems, countBadge, countLeft, livesNumber, putCard, putStamp, seatParts } from "./drawSell";
 import type { Layer } from "./layer";
 import { eventPopup, pickLane, type Banner } from "./messages";
 import { PIXEL_RATIO } from "./pixelRatio";
@@ -20,13 +20,13 @@ import type { Rect } from "./view";
 
 type Text = Phaser.GameObjects.Text;
 
-const LIGHT_TEXT = "#FFF3DC";
-const DARK_TEXT = "#141C30";
-const COMBO_TEXT = "#F9A65A";
+const LIGHT_TEXT = "#FFF1D6";
+const DARK_TEXT = "#4A2A22";
+const COMBO_TEXT = "#D9431F";
 
 /** 안내 줄 왼쪽에 모락이가 서는 폭 */
-export const MORAK_WIDTH = 38;
-const BANNER_STAMP = 20;
+export const MORAK_WIDTH = 46;
+const BANNER_STAMP = 24;
 const BANNER_GAP = 8;
 const POPUP_LANES = 3;
 const POPUP_LANE_HEIGHT = 27;
@@ -82,24 +82,24 @@ export class SellHud {
     const { score, trayLabel, banner, trash } = layout;
     this.labels = {
       lives: this.centered(livesNumber(layout.lives), 20),
-      score: this.text(score.x + score.w / 2, score.y + score.h * 0.31, 20),
-      combo: this.text(score.x + score.w / 2, score.y + score.h * 0.75, 15),
-      banner: this.centered(banner, 16).setColor(DARK_TEXT),
+      score: this.text(score.x + score.w / 2, score.y + score.h * 0.34, 25).setColor(DARK_TEXT),
+      combo: this.text(score.x + score.w / 2, score.y + score.h * 0.76, 14).setColor(DARK_TEXT),
+      banner: this.centered(banner, 17).setColor(DARK_TEXT),
       trayTotal: this.centered(trayLabel, 14),
-      trash: this.text(trash.x + trash.w / 2, trash.y + trash.h * 0.8, 12, "버리기"),
+      trash: this.text(trash.x + trash.w / 2, trash.y + trash.h * 0.81, 13, "버리기"),
       seats: layout.seats.map((r) => ({
-        name: this.centered(seatParts(r).name, 13),
+        name: this.centered(seatParts(r).name, 14).setColor(DARK_TEXT),
         counts: Array.from({ length: BALANCE.customers.maxKindsPerOrder }, () =>
-          this.text(0, 0, 16).setOrigin(0, 0.5).setColor(DARK_TEXT),
+          this.text(0, 0, 18).setOrigin(0, 0.5).setColor(DARK_TEXT),
         ),
       })),
       stacks: layout.tray.map((r) => ({
-        count: this.text(r.x + r.w / 2, r.y + r.h * 0.84, 15),
-        mixed: this.text(r.x + r.w / 2, r.y + r.h * 0.17, 11),
+        count: this.centered(countBadge(r), 14),
+        mixed: this.text(r.x + r.w / 2, r.y + r.h - 9, 12).setStroke("#2A1A22", 4),
       })),
-      pause: this.centered(layout.pause, 15, tutorial ? "건너뛰기" : "정지"),
+      pause: this.centered(layout.pause, 15, tutorial ? "건너뛰기" : "").setColor(DARK_TEXT),
       fillings: layout.fillings.map((r, i) => {
-        const label = this.text(r.x + r.w / 2, r.y + r.h - 11, 13, fillingName(open[i]!, this.secretName));
+        const label = this.text(r.x + r.w / 2, r.y + r.h - (r.h < 60 ? 10 : 13), 15, fillingName(open[i]!, this.secretName));
         fit(label, r.w - 8);
         return label;
       }),
@@ -115,11 +115,11 @@ export class SellHud {
     const { state, rules, tutorial } = view;
 
     labels.lives.setText(tutorial ? "" : `${livesLeft(state, rules.lives)}`);
-    labels.score.setText(tutorial ? "" : `점수 ${state.score}`);
+    labels.score.setText(tutorial ? "" : state.score.toLocaleString("ko-KR"));
     labels.combo.setText(tutorial ? "" : `콤보 ${state.combo}`);
     // 콤보 보너스가 붙기 시작하면 불빛 색이 된다
-    colorText(labels.combo, state.combo >= BALANCE.combo[0].from ? COMBO_TEXT : LIGHT_TEXT);
-    fit(labels.score, this.layout.score.w);
+    colorText(labels.combo, state.combo >= BALANCE.combo[0].from ? COMBO_TEXT : DARK_TEXT);
+    fit(labels.score, this.layout.score.w - 12);
     labels.combo.setScale(view.comboScale);
     labels.fillings.forEach((label, i) => colorText(label, i === view.chosen ? DARK_TEXT : LIGHT_TEXT));
     labels.trayTotal.setText(`진열대 ${state.tray.length}/${rules.trayCapacity}`);
@@ -127,20 +127,21 @@ export class SellHud {
 
     labels.stacks.forEach(({ count, mixed }, i) => {
       const stack = view.stacks[i];
-      count.setText(stack ? `×${stack.count}` : "");
+      count.setText(stack ? `${stack.count}` : "");
+      fit(count, 15);
       mixed.setText(stack?.mixed ? "섞임" : "");
     });
     labels.seats.forEach(({ name, counts }, i) => {
       const customer = state.seats[i] ?? null;
       name.setText(customer?.regular?.name ?? "");
-      fit(name, this.layout.seats[i]!.w - 8);
-      if (customer !== null) colorText(name, isNameLit(customer, rules) ? DARK_TEXT : LIGHT_TEXT);
+      name.setX(this.layout.seats[i]!.x + this.layout.seats[i]!.w / 2 + 6);
+      fit(name, this.layout.seats[i]!.w - 40);
 
       const waiting = customer !== null && customer.servedFor === null;
       const items = waiting ? bubbleItems(this.layout.seats[i]!, customer.remaining) : [];
       counts.forEach((label, n) => {
         const item = items[n];
-        label.setText(item ? `${isNarrow(this.layout.seats[i]!) ? "" : "×"}${item.count}` : "");
+        label.setText(item ? `${item.count}` : "");
         if (!item) return;
         label.setPosition(countLeft(item), item.y);
         fit(label, item.countWidth);
@@ -170,7 +171,7 @@ export class SellHud {
 
     const y = r.y + r.h * 0.72 - lane * POPUP_LANE_HEIGHT;
     const label = this.text(r.x + r.w / 2, y, 18, value).setDepth(2);
-    label.setStroke("#1F2A44", 6);
+    label.setStroke("#2A1A22", 6);
     fit(label, r.w);
     lanes[lane] = { order: this.popupCount++, label };
     // 제자리에서 흐려진다. 움직이면 늦게 뜬 다른 줄의 글과 겹친다
@@ -192,13 +193,13 @@ export class SellHud {
     label.setText(banner?.text ?? "");
     if (banner === null) return;
 
-    putCard(layer, r, COLOR.cream, 8);
-    const stampWidth = banner.filling === null ? 0 : BANNER_STAMP * 1.2 + BANNER_GAP;
+    putCard(layer, r, COLOR.cream, 15);
+    const stampWidth = banner.filling === null ? 0 : BANNER_STAMP + BANNER_GAP;
     fit(label, r.w - 12 - stampWidth);
     label.setX(r.x + (r.w + stampWidth) / 2);
     if (banner.filling !== null) {
       const left = label.x - label.displayWidth / 2;
-      putStamp(layer, left - BANNER_GAP - BANNER_STAMP * 0.6, r.y + r.h / 2, BANNER_STAMP, banner.filling);
+      putStamp(layer, left - BANNER_GAP - BANNER_STAMP * 0.5, r.y + r.h / 2, BANNER_STAMP, banner.filling);
     }
   }
 

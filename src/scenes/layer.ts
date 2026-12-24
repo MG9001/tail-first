@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import type { Ctx } from "../art/paper";
+import type { Ctx } from "../art/clay";
 import { PIXEL_RATIO } from "./pixelRatio";
 
 export interface Pose {

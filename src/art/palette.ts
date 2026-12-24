@@ -1,22 +1,37 @@
 import { BALANCE, type FillingId } from "../config/balance";
 import type { Grade } from "../core/baking";
 
+/** 포근한 밤 골목의 색. 남색 밤과 주황 불빛을 맞세운다 */
 export const COLOR = {
-  night: 0x1f2a44,
-  panel: 0x2c3a5c,
-  iron: 0x4a5573,
-  ironDark: 0x141c30,
-  light: 0xf28c38,
-  cream: 0xfff3dc,
-  brown: 0xa85e2a,
+  night: 0x141c3d,
+  dusk: 0x2b3566,
+  panel: 0x3a2a4a,
+  iron: 0x4b4c5c,
+  ironDark: 0x2c2d3a,
+  hollow: 0x1d1826,
+  steel: 0xa7a9b8,
+  light: 0xff9a2e,
+  gold: 0xffc94a,
+  cream: 0xfff1d6,
+  paper: 0xfffaf0,
+  brown: 0xc4702c,
+  wood: 0x8a4f2c,
+  woodDark: 0x5b3019,
+  floor: 0x4a2716,
+  button: 0x6d3c22,
+  red: 0xd9503f,
+  /** 크림색 위의 글자 */
+  ink: 0x4a2a22,
+  /** 눈, 입처럼 가장 진한 선 */
+  line: 0x2a1a22,
 } as const;
 
 /** 반죽색 -> 노릇 -> 갈색(완성) -> 탐. 뒤로 갈수록 어두워져 밝기만으로도 구분된다. */
 export const BUN_COLOR: Record<Grade, number> = {
-  under: COLOR.cream,
-  light: 0xf2b347,
+  under: 0xfdebc4,
+  light: 0xf6bd55,
   perfect: COLOR.brown,
-  burnt: 0x1c1716,
+  burnt: 0x3b2a28,
 };
 
 const COLOR_BLEND = 0.3;
@@ -42,7 +57,7 @@ export function bakeColor(doneness: number, perfectTo: number): number {
   return color;
 }
 
-function mix(from: number, to: number, t: number): number {
+export function mix(from: number, to: number, t: number): number {
   const channel = (shift: number): number => {
     const a = (from >> shift) & 0xff;
     const b = (to >> shift) & 0xff;
@@ -52,12 +67,12 @@ function mix(from: number, to: number, t: number): number {
 }
 
 export const FILLING_COLOR: Record<FillingId, number> = {
-  redbean: 0x9c2f3f,
-  custard: 0xf7c53b,
-  sweetpotato: 0x8f5bb0,
-  mintchoco: 0x3fb58a,
-  cheese: 0xff8a1f,
-  secret: 0x3d6fc4,
+  redbean: 0xa92f45,
+  custard: 0xf9c638,
+  sweetpotato: 0x8c52b8,
+  mintchoco: 0x36b58c,
+  cheese: 0xff8f1f,
+  secret: 0x3f78d8,
 };
 
 export const css = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;

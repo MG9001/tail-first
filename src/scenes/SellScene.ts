@@ -5,7 +5,7 @@ import { livesLeft, SCORE_RULES } from "../core/modes/score";
 import { drawStage } from "../art/alley";
 import { COLOR } from "../art/palette";
 import { drawMorak, MORAK } from "../art/people";
-import { drawShelf, drawTrash } from "../art/props";
+import { drawPauseButton, drawTrash } from "../art/props";
 import { eventBuzz, eventSound, moveSound } from "../audio/cues";
 import type { Sound } from "../audio/sound";
 import {
@@ -34,14 +34,19 @@ import {
 } from "../core/tutorial";
 import type { RunResult } from "../storage/save";
 import {
+  COUNTER_RISE,
   moldBunWidth,
   putBun,
   putCard,
   putCustomer,
+  putFilling,
+  putGriddle,
   putHearts,
   putMold,
   putOutline,
-  putStamp,
+  putPile,
+  putRack,
+  trayBunWidth,
   type CustomerPose,
 } from "./drawSell";
 import { easeOut, flightAt, Fx } from "./fx";
@@ -355,8 +360,9 @@ export class SellScene extends Phaser.Scene {
     base.begin();
     this.drawStage();
     if (tutorial === null) putHearts(base, layout.lives, livesLeft(board, rules.lives), rules.lives);
-    putCard(base, inset(layout.pause, 2), COLOR.iron);
+    this.drawTopRight();
     this.drawSeats();
+    putGriddle(base, layout.molds);
     const shine = this.hooks.fan && tutorial === null ? 0.5 + 0.5 * Math.sin(this.clock * 7) : null;
     layout.molds.forEach((r, i) => putMold(base, r, board.molds[i]!, rules.perfectTo, shine));
     this.drawTray(stacks);
@@ -367,7 +373,7 @@ export class SellScene extends Phaser.Scene {
     if (target) {
       const rects = { mold: layout.molds, filling: layout.fillings, seat: layout.seats };
       const alpha = fx.still ? 1 : 0.7 + 0.3 * Math.sin(this.clock * 6);
-      putOutline(base, rects[target.kind][target.index]!, COLOR.light, alpha);
+      putOutline(base, rects[target.kind][target.index]!, COLOR.gold, alpha);
     }
     this.hud.update(base, {
       state: board,
@@ -398,7 +404,7 @@ export class SellScene extends Phaser.Scene {
   }
 
   private drawStage(): void {
-    const { banner, pause } = this.layout;
+    const { pause } = this.layout;
     const height = Math.ceil(this.scale.gameSize.height / PIXEL_RATIO);
     this.base.put(
       "stage",
@@ -406,7 +412,7 @@ export class SellScene extends Phaser.Scene {
       height,
       (ctx) => {
         ctx.translate(-VIEW_WIDTH / 2, -height / 2);
-        drawStage(ctx, VIEW_WIDTH, height, pause.y + pause.h + 1, banner.y - 3);
+        drawStage(ctx, VIEW_WIDTH, height, pause.y + pause.h + 1, this.layout.seats[0]!.y + this.layout.seats[0]!.h - COUNTER_RISE + 3);
       },
       VIEW_WIDTH / 2,
       height / 2,
@@ -415,7 +421,7 @@ export class SellScene extends Phaser.Scene {
 
   private drawMorak(): void {
     const { banner } = this.layout;
-    const r = (banner.h + 2) / (MORAK.bottom - MORAK.top);
+    const r = (banner.h + 12) / (MORAK.bottom - MORAK.top);
     const mood = this.fx.morak;
     const hop = mood === "joy" && !this.fx.still ? Math.abs(Math.sin(this.clock * 9)) * 3 : 0;
     const h = (MORAK.bottom - MORAK.top) * r;
@@ -428,7 +434,7 @@ export class SellScene extends Phaser.Scene {
         drawMorak(ctx, r, mood);
       },
       banner.x + MORAK_WIDTH / 2,
-      banner.y + banner.h / 2 - hop,
+      banner.y + banner.h / 2 - 4 - hop,
     );
   }
 
@@ -455,28 +461,35 @@ export class SellScene extends Phaser.Scene {
 
   private drawTray(stacks: readonly (TrayStack | null)[]): void {
     const { base, layout } = this;
+    putRack(base, layout.tray);
     layout.tray.forEach((r, i) => {
       const stack = stacks[i];
-      base.put("shelf", r.w + 6, r.h + 6, (ctx) => drawShelf(ctx, r.w, r.h), r.x + r.w / 2, r.y + r.h / 2);
       if (!stack) return;
-      putBun(base, r.x + r.w / 2, r.y + r.h * 0.48, trayBunWidth(r), stack.worst, stack.filling);
-      if (stack.filling === this.trayPick) putOutline(base, r, COLOR.cream);
+      if (stack.filling === this.trayPick) putOutline(base, r, COLOR.gold);
+      putPile(base, r, stack.count, stack.worst, stack.filling);
     });
     const { trash } = layout;
     const on = this.trayPick !== null;
-    base.put(`trash${on}`, trash.w + 6, trash.h + 6, (ctx) => drawTrash(ctx, trash.w, trash.h, on), trash.x + trash.w / 2, trash.y + trash.h / 2);
+    base.put(`trash${on}`, trash.w + 12, trash.h + 12, (ctx) => drawTrash(ctx, trash.w, trash.h, on), trash.x + trash.w / 2, trash.y + trash.h / 2);
   }
 
   private drawFillings(): void {
     const { base, layout, open, chosen } = this;
-    layout.fillings.forEach((r, i) => {
-      const id = open[i]!;
-      putCard(base, r, id === chosen ? COLOR.cream : COLOR.panel);
-      putStamp(base, r.x + r.w / 2, r.y + (r.h - 18) / 2 + 1, 24, id);
-    });
+    layout.fillings.forEach((r, i) => putFilling(base, r, open[i]!, open[i] === chosen));
+  }
+
+  /** 점수판과 정지 단추. 튜토리얼에서는 건너뛰기 단추만 둔다 */
+  private drawTopRight(): void {
+    const { base, layout } = this;
+    const { pause, score } = layout;
+    if (this.tutorial !== null) {
+      putCard(base, inset(pause, 4), COLOR.gold);
+      return;
+    }
+    putCard(base, inset(score, 1), COLOR.cream, 15);
+    const size = pause.h - 6;
+    base.put("pause", size + 12, size + 12, (ctx) => drawPauseButton(ctx, size), pause.x + pause.w / 2, pause.y + pause.h / 2);
   }
 }
-
-const trayBunWidth = (r: Rect): number => Math.min(r.w - 10, r.h * 0.78);
 
 const inset = (r: Rect, by: number): Rect => ({ x: r.x + by, y: r.y + by, w: r.w - by * 2, h: r.h - by * 2 });

@@ -39,14 +39,15 @@ export function createSellLayout(
 ): SellLayout {
   const w = VIEW_WIDTH - MARGIN * 2;
   const spare = Math.max(height - BASE_HEIGHT, 0);
-  const seatHeight = 120 + spare * 0.25;
-  const buttonHeight = MIN_TAP + spare * 0.04;
+  const seatHeight = 120 + spare * 0.42;
+  const trayHeight = MIN_TAP + spare * 0.08;
+  const fillingHeight = MIN_TAP + spare * 0.13;
 
   const seatsY = MARGIN + MIN_TAP + GAP;
   const banner: Rect = { x: MARGIN, y: seatsY + seatHeight + MARGIN, w, h: BANNER_HEIGHT };
 
-  const fillingsY = height - MARGIN - buttonHeight;
-  const trayY = fillingsY - GAP - buttonHeight;
+  const fillingsY = height - MARGIN - fillingHeight;
+  const trayY = fillingsY - GAP - trayHeight;
   const trayLabel: Rect = { x: MARGIN, y: trayY - 2 - LABEL_HEIGHT, w, h: LABEL_HEIGHT };
 
   const moldTop = banner.y + banner.h + MARGIN;
@@ -55,7 +56,7 @@ export function createSellLayout(
   const moldsHeight = moldHeight * size.rows + GAP * (size.rows - 1);
   const moldsY = moldTop + (moldArea - moldsHeight) / 2;
 
-  const trash: Rect = { x: MARGIN + w - MIN_TAP, y: trayY, w: MIN_TAP, h: buttonHeight };
+  const trash: Rect = { x: MARGIN + w - MIN_TAP, y: trayY, w: MIN_TAP, h: trayHeight };
   const pause: Rect = { x: MARGIN + w - PAUSE_WIDTH, y: MARGIN, w: PAUSE_WIDTH, h: MIN_TAP };
   const lives: Rect = { x: MARGIN, y: MARGIN, w: LIVES_WIDTH, h: MIN_TAP };
   const scoreX = lives.x + lives.w + GAP;
@@ -72,11 +73,11 @@ export function createSellLayout(
     trayLabel,
     tray: row(
       size.fillings,
-      { x: MARGIN, y: trayY, w: trash.x - TRASH_GAP - MARGIN, h: buttonHeight },
+      { x: MARGIN, y: trayY, w: trash.x - TRASH_GAP - MARGIN, h: trayHeight },
       TRAY_GAP,
     ),
     trash,
-    fillings: row(size.fillings, { x: MARGIN, y: fillingsY, w, h: buttonHeight }, GAP),
+    fillings: row(size.fillings, { x: MARGIN, y: fillingsY, w, h: fillingHeight }, GAP),
   };
 }
 

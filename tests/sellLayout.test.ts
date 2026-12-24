@@ -73,10 +73,10 @@ describe("하드 난이도의 배치", () => {
       const items = bubbleItems(seat, { redbean: 2, cheese: 2 });
       for (const item of items) {
         expect(item.size).toBeGreaterThanOrEqual(18);
-        expect(item.x - item.size * 0.6).toBeGreaterThanOrEqual(seatParts(seat).bubble.x);
+        expect(item.x - item.size * 0.5).toBeGreaterThanOrEqual(seatParts(seat).bubble.x);
         expect(countLeft(item) + item.countWidth).toBeLessThanOrEqual(seat.x + seat.w);
       }
-      expect(countLeft(items[0]!) + items[0]!.countWidth).toBeLessThanOrEqual(items[1]!.x - items[1]!.size * 0.6);
+      expect(countLeft(items[0]!) + items[0]!.countWidth).toBeLessThanOrEqual(items[1]!.x - items[1]!.size * 0.5);
     });
   }
 });
@@ -110,11 +110,12 @@ describe("손님 자리", () => {
     return createSellLayout(viewHeight, { columns, rows, seats: SEATS, fillings: 6 }).seats[1]!;
   });
 
-  it("이름, 인내심 막대, 말풍선이 자리 안에서 겹치지 않는다", () => {
+  it("이름, 얼굴, 말풍선이 자리 안에서 겹치지 않고 인내심 막대는 말풍선 안에 있다", () => {
     for (const r of seats) {
       const { bubble, face, bar, name } = seatParts(r);
       const faceBox = { x: face.x - face.r, y: face.y - face.r, w: face.r * 2, h: face.r * 2 };
-      const parts = [bubble, faceBox, bar, name];
+      const parts = [bubble, faceBox, name];
+      expect(inside(bar, bubble)).toBe(true);
       for (const part of parts) expect(inside(part, r)).toBe(true);
       expectApart(parts);
       expect(name.h).toBeGreaterThanOrEqual(18);
@@ -129,14 +130,14 @@ describe("손님 자리", () => {
       const items = bubbleItems(r, order);
       expect(Object.fromEntries(items.map((i) => [i.filling, i.count]))).toEqual(order);
       const boxes = items.flatMap((item) => {
-        const radius = item.size * 0.6; // stamp의 바깥 원과 테두리
+        const radius = item.size * 0.5; // 테두리까지의 폭이 size다
         return [
           { x: item.x - radius, y: item.y - radius, w: radius * 2, h: radius * 2 },
           { x: countLeft(item), y: item.y - 9, w: item.countWidth, h: 18 },
         ];
       });
       for (const box of boxes) expect(inside(box, seatParts(r).bubble)).toBe(true);
-      expectApart(boxes);
+      expectApart([...boxes, seatParts(r).bar]);
     }
   });
 
