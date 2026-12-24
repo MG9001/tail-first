@@ -1,6 +1,6 @@
 # 점수 모드 완성판(4단계) Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 점수 모드를 기능과 디자인까지 완성한다. 14일 모드는 가족 시험 뒤에 정하므로 만들지 않는다.
 
@@ -37,10 +37,10 @@
 
 ## Tasks
 
-- [ ] **Task 1 규칙과 저장:** `core/modes/score.ts` `createScoreRules`, `shiftActions.ts` `perfects`, `storage/save.ts` `applyRun(save, run, record)`, `buyUpgrade`, `isHardUnlocked`, `changeSettings`. 테스트 먼저.
-- [ ] **Task 2 수치:** 장비 가격과 14일 목표. 계산 방법을 명세에 적는다.
-- [ ] **Task 3 그림과 영업 화면:** `art/*`, `scenes/layer.ts`, `drawSell.ts`, `SellScene.ts`, `sellHud.ts`. 하드 배치 테스트 추가.
-- [ ] **Task 4 메뉴:** 시작, 가게, 설정, 추억 카드, 종료, 결과 이미지.
-- [ ] **Task 5 소리와 진동:** `audio/*`.
-- [ ] **Task 6 아이콘과 오프라인:** `public/icons`, `vite.config.js`의 서비스 워커.
-- [ ] **Task 7 확인과 명세 정리**
+- [x] **Task 1 규칙과 저장:** `core/modes/score.ts` `createScoreRules`, `shiftActions.ts` `perfects`, `storage/save.ts` `applyRun(save, run, record)`, `buyUpgrade`, `isHardUnlocked`, `changeSettings`. 테스트 먼저.
+- [x] **Task 2 수치:** 장비 가격과 14일 목표. 계산 방법을 명세에 적는다.
+- [x] **Task 3 그림과 영업 화면:** `art/*`, `scenes/layer.ts`, `drawSell.ts`, `SellScene.ts`, `sellHud.ts`. 하드 배치 테스트 추가.
+- [x] **Task 4 메뉴:** 시작, 가게, 설정, 추억 카드, 종료, 결과 이미지.
+- [x] **Task 5 소리와 진동:** `audio/*`.
+- [x] **Task 6 아이콘과 오프라인:** `public/icons`, `vite.config.js`의 서비스 워커.
+- [x] **Task 7 확인과 명세 정리**

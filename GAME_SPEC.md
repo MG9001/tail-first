@@ -37,11 +37,14 @@ src/
     shift.ts            영업 한 판의 진행. 두 모드가 함께 쓴다
     modes/score.ts      점수 모드: 난이도 변화, 생명, 종료
     modes/story.ts      14일 모드: 일차 값, 별 (4단계)
+  art/                  색종이 그림. 영업 화면, 메뉴, 결과 이미지, 아이콘이 함께 쓴다
+  audio/                효과음과 배경음악. 파일 없이 그 자리에서 만든다
   scenes/               영업 화면
   ui/                   시작, 정산, 가게, 수첩, 설정
   storage/              저장, 수첩 파일 입출력
-  assets/               직접 만든 그림과 소리
+  sw.js                 오프라인 실행. 빌드할 때 vite.config.js가 파일 목록을 넣는다
 tests/
+tools/icon.html         홈 화면 아이콘을 다시 만드는 쪽
 ```
 
 ## 4. 밸런스 수치
@@ -57,20 +60,20 @@ export const BALANCE = {
   customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2, mixedChance: 0.5 }, // mixedChance는 2개 이상 주문이 두 종류를 섞을 확률
   // 14일 모드의 일차별 난이도. patience는 초, regulars는 손님 수에 포함되는 단골 방문 수
   days: [
-    { day: 1, lengthSec: 75, customers: 6, orderMax: 2, patienceSec: 25, regulars: 1, target: 100 },
-    { day: 2, lengthSec: 75, customers: 7, orderMax: 2, patienceSec: 25, regulars: 1, target: 120 },
-    { day: 3, lengthSec: 90, customers: 9, orderMax: 2, patienceSec: 25, regulars: 1, target: 150 },
-    { day: 4, lengthSec: 90, customers: 10, orderMax: 2, patienceSec: 25, regulars: 1, target: 180 },
-    { day: 5, lengthSec: 90, customers: 9, orderMax: 3, patienceSec: 22, regulars: 2, target: 220 },
-    { day: 6, lengthSec: 90, customers: 10, orderMax: 3, patienceSec: 22, regulars: 2, target: 250 },
-    { day: 7, lengthSec: 90, customers: 11, orderMax: 3, patienceSec: 22, regulars: 2, target: 280 },
-    { day: 8, lengthSec: 105, customers: 13, orderMax: 3, patienceSec: 20, regulars: 2, target: 310 },
-    { day: 9, lengthSec: 105, customers: 14, orderMax: 3, patienceSec: 20, regulars: 2, target: 330 },
-    { day: 10, lengthSec: 105, customers: 15, orderMax: 3, patienceSec: 20, regulars: 2, target: 350 },
-    { day: 11, lengthSec: 120, customers: 17, orderMax: 3, patienceSec: 20, regulars: 3, target: 380 },
-    { day: 12, lengthSec: 120, customers: 18, orderMax: 3, patienceSec: 20, regulars: 3, target: 395 },
-    { day: 13, lengthSec: 120, customers: 19, orderMax: 3, patienceSec: 18, regulars: 3, target: 410 },
-    { day: 14, lengthSec: 120, customers: 20, orderMax: 3, patienceSec: 18, regulars: 3, target: 420 },
+    { day: 1, lengthSec: 75, customers: 6, orderMax: 2, patienceSec: 25, regulars: 1, target: 120 },
+    { day: 2, lengthSec: 75, customers: 7, orderMax: 2, patienceSec: 25, regulars: 1, target: 140 },
+    { day: 3, lengthSec: 90, customers: 9, orderMax: 2, patienceSec: 25, regulars: 1, target: 170 },
+    { day: 4, lengthSec: 90, customers: 10, orderMax: 2, patienceSec: 25, regulars: 1, target: 210 },
+    { day: 5, lengthSec: 90, customers: 9, orderMax: 3, patienceSec: 22, regulars: 2, target: 260 },
+    { day: 6, lengthSec: 90, customers: 10, orderMax: 3, patienceSec: 22, regulars: 2, target: 290 },
+    { day: 7, lengthSec: 90, customers: 11, orderMax: 3, patienceSec: 22, regulars: 2, target: 320 },
+    { day: 8, lengthSec: 105, customers: 13, orderMax: 3, patienceSec: 20, regulars: 2, target: 360 },
+    { day: 9, lengthSec: 105, customers: 14, orderMax: 3, patienceSec: 20, regulars: 2, target: 380 },
+    { day: 10, lengthSec: 105, customers: 15, orderMax: 3, patienceSec: 20, regulars: 2, target: 400 },
+    { day: 11, lengthSec: 120, customers: 17, orderMax: 3, patienceSec: 20, regulars: 3, target: 440 },
+    { day: 12, lengthSec: 120, customers: 18, orderMax: 3, patienceSec: 20, regulars: 3, target: 450 },
+    { day: 13, lengthSec: 120, customers: 19, orderMax: 3, patienceSec: 18, regulars: 3, target: 470 },
+    { day: 14, lengthSec: 120, customers: 20, orderMax: 3, patienceSec: 18, regulars: 3, target: 480 },
   ],
   // 점수 모드. rampSec 동안 from에서 to로 일정하게 변하고 그 뒤로는 유지한다
   score: {
@@ -122,9 +125,9 @@ export const BALANCE = {
     { id: "secret", name: "비밀 속", price: 15, heatRate: 1.0, unlockScore: 700, unlockDay: 12 }, // 이름 변경 가능
   ],
   upgrades: [
-    { id: "fan", name: "대나무 부채", cost: 150 },
-    { id: "wideTray", name: "넓은 진열대", cost: 250 },
-    { id: "thickMold", name: "두꺼운 틀", cost: 400 },
+    { id: "fan", name: "대나무 부채", cost: 300 },
+    { id: "wideTray", name: "넓은 진열대", cost: 900 },
+    { id: "thickMold", name: "두꺼운 틀", cost: 1800 },
   ],
   // 1단계 시험판에서 비교할 12칸 굽기 속도. 하나로 정해지면 hard.heatRate에 옮기고 지운다
   trialHardHeatRates: [0.5, 0.7],
@@ -241,7 +244,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 첫 실행 때만 튜토리얼로 붕어빵 하나를 굽고 판다. 튜토리얼에는 생명과 점수가 없고 손님의 인내심도 줄지 않는다. 덜 익히거나 태우면 이유를 알려 주고 다시 굽게 한다. 건너뛸 수 있다. 설정에서 다시 볼 수 있다.
 - 튜토리얼에서 `light`는 통과시키고, 갈색까지 기다리면 더 좋다고 알려 준다.
 - 튜토리얼에서 잘못 구운 뒤에는 이유만 보여 준다. 앞면이 이미 탔으면 뒤집은 뒤 바로 치울 수 있다.
-- 두 번째 실행부터는 시작 화면이 먼저 나온다. 설정이 생기기 전까지 "튜토리얼 다시 보기"는 시작 화면에 작은 단추로 둔다.
+- 두 번째 실행부터는 시작 화면이 먼저 나온다. "튜토리얼 다시 보기"는 설정에 있다.
 - 생명 3개로 시작한다. 손님이 주문을 다 받지 못하고 떠나면 하나 잃는다. 태우거나 버리는 것은 생명과 무관하다.
 - `under`를 하나라도 받은 손님은 주문을 다 채워도 완성 때 생명을 하나 잃게 한다. 몇 개를 받았든 손님당 하나이고, 못 채우고 떠나도 하나만 잃는다. 판 값은 점수에 넣은 뒤 생명을 줄인다.
 - 생명이 0이 되면 바로 영업이 끝난다. 영업 시간 제한은 없다.
@@ -259,7 +262,13 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 수치는 `BALANCE.hard`를 쓰고, 여기에 없는 값은 점수 모드와 같다. 주문은 처음 60초 동안 최대 2개, 그 뒤 최대 4개다.
 - 틀은 가로 3칸 × 세로 4줄, 12칸이다. 진열대는 장비와 관계없이 12칸이다. 부채와 두꺼운 틀의 효과는 그대로 적용한다.
 - 최고 기록은 일반 난이도와 따로 남긴다. 번 온기는 지갑에 더한다.
-- 여유 모드는 적용하지 않는다.
+- 여유 모드는 적용하지 않는다. 시작 화면에서 "오늘의 장사" 아래의 둘째 단추로 들어간다.
+- 자리가 좁아 말풍선의 개수는 "×2" 대신 "2"로 적는다.
+
+### 장비와 추억 카드
+
+- 장비는 시작 화면의 장비 가게에서 온기로 한 번만 산다. 다음 판부터 늘 쓰인다. 값은 300, 900, 1,800온기로, 여러 판에 걸쳐 모으게 정했다.
+- 수첩의 단골에게 준 `perfect`를 판이 끝날 때 더한다. 덤으로 준 것도 센다. `BALANCE.memoryCardPerfectCount`개가 되면 수첩에서 추억 카드를 볼 수 있다. 문구를 안 적었으면 기본 인사말이 나온다.
 
 ### 14일 모드 "달무리 골목 14일"
 
@@ -271,6 +280,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 영업 종료 별 1개, 목표 달성 별 2개, 목표의 1.2배 별 3개. 별 개수와 관계없이 다음 날이 열린다.
 - 지난 날은 다시 할 수 있다. 최고 별만 남기고, 지갑에는 기존 최고 수입을 넘은 만큼만 더한다.
 - 14일차 뒤에는 엔딩이 나온다.
+- 목표는 모두 `perfect`로 팔았을 때의 어림 수입에 대한 비율을, `perfect` 보너스가 +3일 때와 같게 두고 다시 계산했다. 실제로 만들 때 한 번 더 확인한다.
 
 ### 두 모드 공통
 
@@ -327,6 +337,7 @@ interface SaveData {
 - 아이폰은 사파리와 홈 화면 앱의 저장 공간이 다를 수 있다. 첫 실행 때 홈 화면에 먼저 추가하도록 안내한다.
 - 저장된 수첩에서 한 명이 깨졌으면 그 사람만 빼고 읽는다.
 - 카카오톡 같은 앱 안의 브라우저로 처음 열면 기본 브라우저로 열라고 먼저 안내한다. 그냥 할 수도 있다. 수첩 화면에서도 알린다.
+- 게임 파일은 처음 열 때 모두 받아 두어 비행기 모드에서도 열린다. HTTPS 주소에서만 된다. 새 버전은 뒤에서 받아 두고 게임을 완전히 닫았다 열 때 바뀐다.
 - 진동을 지원하지 않는 기기에서는 진동 설정을 숨긴다.
 
 ### 수첩 파일
@@ -370,8 +381,10 @@ interface SaveData {
 
 - 색종이를 오려 붙인 느낌. 색: 남색 `#1F2A44`, 불빛 `#F28C38`, 크림 `#FFF3DC`, 구운 갈색 `#A85E2A`.
 - 주인공 모락이는 물방울 모양의 크림색 김 요정이며 짧은 주황색 목도리를 두른다.
-- 3단계까지는 단색 도형을 쓰고, 4단계에서 그림으로 바꾼다. 할 일은 9장 4단계의 "디자인"에 있다.
-- 소리는 직접 녹음하거나 새로 만든다. 첫 터치 이후에만 재생한다.
+- 그림은 파일 없이 `src/art`의 코드로 그린다. 색은 `palette.ts`, 종이 결과 그림자는 `paper.ts` 한곳에 있다. 글꼴은 기기의 한글 글꼴을 쓴다.
+- 모락이는 안내 줄 왼쪽에 서서 판에서 일어난 일에 표정으로 반응한다.
+- 휴대폰에서 "동작 줄이기"를 켰으면 날아가거나 미끄러지는 움직임을 뺀다.
+- 소리는 모두 새로 만든다. 첫 터치 이후에만 재생하고, 앱이 숨으면 멈춘다. 정지 화면에서도 켜고 끌 수 있다.
 
 ## 9. 개발 단계와 완료 조건
 
@@ -413,13 +426,13 @@ interface SaveData {
 
 #### 기능
 
-- [ ] 14일 목표 온기 다시 계산하기. `perfect` 보너스를 +6으로 올리기 전에 정한 값이다
-- [ ] 장비 가격 다시 정하기. 지금 합계 800온기는 한두 판이면 모인다
-- [ ] 장비 3종, 추억 카드, 하드 난이도. 단골마다 준 `perfect`를 세는 것도 여기서 한다
-- [ ] 단골 정보가 빠진 결과 이미지 공유
-- [ ] 여유 모드, 큰 글씨, 소리와 진동 설정
-- [ ] 비행기 모드에서 실행된다
-- [ ] 보급형 안드로이드 휴대폰에서 초당 50프레임 이상. 그림과 소리를 넣은 뒤에 잰다
+- [x] 14일 목표 온기 다시 계산하기. `perfect` 보너스를 +6으로 올리기 전에 정한 값이다
+- [x] 장비 가격 다시 정하기. 지금 합계 800온기는 한두 판이면 모인다
+- [x] 장비 3종, 추억 카드, 하드 난이도. 단골마다 준 `perfect`를 세는 것도 여기서 한다
+- [ ] 단골 정보가 빠진 결과 이미지 공유 (이미지는 만들었고 실제 휴대폰의 공유 창 확인 남음)
+- [x] 여유 모드, 큰 글씨, 소리와 진동 설정
+- [ ] 비행기 모드에서 실행된다 (컴퓨터 크롬에서 서버를 끄고 확인함. 실제 휴대폰은 HTTPS로 올린 뒤 확인)
+- [ ] 보급형 안드로이드 휴대폰에서 초당 50프레임 이상. 그림과 소리를 넣은 뒤에 잰다 (실제 기기 측정 남음)
 
 #### 디자인
 
@@ -427,38 +440,38 @@ interface SaveData {
 
 먼저 방향을 정한다.
 
-- [ ] 그림을 직접 그릴지 가족에게 맡길지 정한다
-- [ ] 영업 화면 한 장을 시안으로 만들어 휴대폰에서 보고, 통과하면 나머지를 같은 방식으로 만든다
-- [ ] 색, 글꼴, 글자 크기, 종이 질감과 그림자, 단추와 창 모양을 한곳에 정하고 모든 화면에서 같이 쓴다
+- [x] 그림을 직접 그릴지 가족에게 맡길지 정한다 (코드로 직접 그린다)
+- [ ] 영업 화면 한 장을 시안으로 만들어 휴대폰에서 보고, 통과하면 나머지를 같은 방식으로 만든다 (휴대폰에서 보고 통과시키는 일이 남음)
+- [x] 색, 글꼴, 글자 크기, 종이 질감과 그림자, 단추와 창 모양을 한곳에 정하고 모든 화면에서 같이 쓴다
 
 그림을 만든다.
 
-- [ ] 배경: 겨울밤 달무리 골목과 붕어빵 수레. 남색 밤하늘과 주황색 불빛을 대비시킨다
-- [ ] 모락이: 기본, 기쁨, 놀람, 시무룩 표정
-- [ ] 손님: 일반 손님, 골목 주민 6명, 성격 3종. 기다림, 만족, 서운함 표정이 구분된다
-- [ ] 굽기: 틀, 반죽, 붕어빵 4단계 색, 속재료 6종 무늬
-- [ ] 영업 소품: 진열대, 버리기 통, 말풍선, 생명, 인내심 막대, 장비 3종
-- [ ] 게임 로고와 홈 화면 아이콘. 아이폰과 안드로이드 홈 화면에서 잘리지 않고 보인다
+- [x] 배경: 겨울밤 달무리 골목과 붕어빵 수레. 남색 밤하늘과 주황색 불빛을 대비시킨다
+- [x] 모락이: 기본, 기쁨, 놀람, 시무룩 표정
+- [x] 손님: 일반 손님, 골목 주민 6명, 성격 3종. 기다림, 만족, 서운함 표정이 구분된다
+- [x] 굽기: 틀, 반죽, 붕어빵 4단계 색, 속재료 6종 무늬
+- [x] 영업 소품: 진열대, 버리기 통, 말풍선, 생명, 인내심 막대, 장비 3종
+- [ ] 게임 로고와 홈 화면 아이콘. 아이폰과 안드로이드 홈 화면에서 잘리지 않고 보인다 (만들었고 실제 휴대폰 확인 남음)
 
 화면과 움직임에 적용한다.
 
-- [ ] 시작, 튜토리얼, 영업, 정지, 장사 끝 화면
-- [ ] 장비 가게, 단골 수첩, 추억 카드, 설정, 홈 화면 추가 안내
-- [ ] 공유용 결과 이미지
-- [ ] 반죽, 뒤집기, 꺼내기, 건네기, 콤보, 손님의 등장과 퇴장에 짧은 움직임을 넣는다. 움직이는 동안에도 누를 수 있다
+- [x] 시작, 튜토리얼, 영업, 정지, 장사 끝 화면
+- [x] 장비 가게, 단골 수첩, 추억 카드, 설정, 홈 화면 추가 안내
+- [x] 공유용 결과 이미지
+- [x] 반죽, 뒤집기, 꺼내기, 건네기, 콤보, 손님의 등장과 퇴장에 짧은 움직임을 넣는다. 움직이는 동안에도 누를 수 있다
 
 소리를 만든다.
 
-- [ ] 효과음: 반죽 붓기, 지글거림, 뒤집기, 건네기, 콤보, 생명 잃기, 단골 예고, 골목 바람
-- [ ] 새로 만든 배경음악. 앱이 숨으면 소리도 멈춘다
+- [x] 효과음: 반죽 붓기, 지글거림, 뒤집기, 건네기, 콤보, 생명 잃기, 단골 예고, 골목 바람
+- [x] 새로 만든 배경음악. 앱이 숨으면 소리도 멈춘다
 
 휴대폰에서 확인한다.
 
-- [ ] 단색 도형이 남아 있지 않고, 모든 화면이 한 게임처럼 보인다
-- [ ] 폭 360px과 큰 글씨 설정에서도 글자가 잘리거나 겹치지 않는다
-- [ ] 화면을 흑백으로 바꿔도 익힘 4단계와 속재료 6종을 구분할 수 있다
-- [ ] 소리를 꺼도 놓치는 정보가 없다
-- [ ] 어린이와 어르신이 설명 없이 익힘 색, 속 무늬, 손님 표정을 알아본다
+- [ ] 단색 도형이 남아 있지 않고, 모든 화면이 한 게임처럼 보인다 (컴퓨터에서 확인함. `?trial` 시험 화면은 예외)
+- [ ] 폭 360px과 큰 글씨 설정에서도 글자가 잘리거나 겹치지 않는다 (컴퓨터에서 주요 화면만 확인함)
+- [x] 화면을 흑백으로 바꿔도 익힘 4단계와 속재료 6종을 구분할 수 있다
+- [ ] 소리를 꺼도 놓치는 정보가 없다 (모든 소리에 화면 표시가 있게 만들었고 휴대폰 확인 남음)
+- [ ] 어린이와 어르신이 설명 없이 익힘 색, 속 무늬, 손님 표정을 알아본다 (가족 시험 때 확인)
 
 #### 14일 모드
 
