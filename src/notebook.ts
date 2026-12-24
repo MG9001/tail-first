@@ -53,7 +53,7 @@ export function createNotebook(p: {
     });
     pack = data;
     if (removed && saved) p.onRemoved(pack.regulars.map(({ id }) => id));
-    open(reason ?? (saved ? null : NOT_SAVED));
+    open(reason ?? (saved ? p.notice : NOT_SAVED));
   };
 
   const edit = (regular: Regular | null): void => {

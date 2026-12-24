@@ -54,8 +54,8 @@
 
 **Produces:** `Regular`, `RegularPack`, `AVATAR_PARTS`, `createPack()`, `parseRegular(raw)`, `parsePack(raw)`, `parsePackFile(text)`, `readPack(raw)`, `mergePacks(mine, incoming)`, `putRegular(pack, regular)`, `removeRegular(pack, id)`, `isBirthday(birthday, today)`, `newId(bytes)`, `createPackStore(backend)`, `keepRegulars(save, ids)`. 실패할 수 있는 함수는 `{ ok: true, value } | { ok: false, reason }`을 돌려준다.
 
-- [ ] 형식, 버전, 길이, 개수, 날짜, 중복, 12명 초과의 실패 테스트를 쓰고 구현한다
-- [ ] 저장소를 자료형에 매이지 않게 넓히고, 수첩은 키 `pack`에 저장한다
+- [x] 형식, 버전, 길이, 개수, 날짜, 중복, 12명 초과의 실패 테스트를 쓰고 구현한다
+- [x] 저장소를 자료형에 매이지 않게 넓히고, 수첩은 키 `pack`에 저장한다
 
 ## Task 2: 영업 규칙
 
@@ -63,25 +63,25 @@
 
 **Produces:** `Visitor`(이름, 좋아하는 속, 안 먹는 속, 얼굴, 한마디, 오늘 생일), `toVisitors(regulars, today)`, `ShiftRules.regulars`, `regularLine` 이벤트
 
-- [ ] 생일 먼저, 한 번씩 돈 뒤 다시, 한 명이면 매번, 안 먹는 속 제외, 생일 2배(단골·콤보 보너스 제외)를 테스트로 쓰고 구현한다
+- [x] 생일 먼저, 한 번씩 돈 뒤 다시, 한 명이면 매번, 안 먹는 속 제외, 생일 2배(단골·콤보 보너스 제외)를 테스트로 쓰고 구현한다
 
 ## Task 3: 영업 화면
 
 **Files:** Create `src/ui/avatarShapes.ts`; Modify `drawSell.ts`, `sellHud.ts`, `messages.ts`, `SellScene.ts`
 
-- [ ] 얼굴을 도형 목록으로 만들어 캔버스와 수첩 화면이 같이 쓴다. 생일이면 고깔모자를 씌운다
-- [ ] 비밀 속 이름을 단추와 안내에 쓰고, 긴 이름은 자리에 맞춰 줄인다
+- [x] 얼굴을 도형 목록으로 만들어 캔버스와 수첩 화면이 같이 쓴다. 생일이면 고깔모자를 씌운다
+- [x] 비밀 속 이름을 단추와 안내에 쓰고, 긴 이름은 자리에 맞춰 줄인다
 
 ## Task 4: 수첩 화면과 파일
 
 **Files:** Create `src/ui/notebookScreens.ts`, `src/notebook.ts`, `src/storage/packFile.ts`; Modify `src/ui/screens.ts`, `src/app.ts`, `src/style.css`
 
-- [ ] 목록, 편집, 삭제 확인, 비밀 속 이름, 불러오기(합치기/바꾸기) 화면을 만든다
-- [ ] 틀린 파일은 이유를 보여 주고 아무것도 바꾸지 않는다
+- [x] 목록, 편집, 삭제 확인, 비밀 속 이름, 불러오기(합치기/바꾸기) 화면을 만든다
+- [x] 틀린 파일은 이유를 보여 주고 아무것도 바꾸지 않는다
 
 ## Task 5: 앱 안 브라우저 안내와 확인
 
 **Files:** Modify `src/ui/platform.ts`, `src/ui/screens.ts`, `tests/platform.test.ts`, `GAME_SPEC.md`
 
-- [ ] 카카오톡 등의 판별을 테스트하고 안내를 붙인다
-- [ ] 테스트, 타입 검사, 빌드, 브라우저 확인 뒤 명세를 고친다
+- [x] 카카오톡 등의 판별을 테스트하고 안내를 붙인다
+- [x] 테스트, 타입 검사, 빌드, 브라우저 확인 뒤 명세를 고친다
