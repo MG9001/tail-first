@@ -67,7 +67,17 @@ export function bannerFor(
   return queueLength > 0 ? { text: `줄 ${queueLength}명`, filling: null } : null;
 }
 
-/** 일이 일어난 자리나 틀 위에 잠깐 떠오르는 글 */
+/**
+ * 글을 띄울 줄을 고른다. 줄마다 떠 있는 글의 순번이고 비었으면 undefined.
+ * 빈 줄 가운데 가장 아래, 다 찼으면 가장 먼저 뜬 글의 줄이다.
+ */
+export function pickLane(lanes: readonly (number | undefined)[]): number {
+  const empty = lanes.indexOf(undefined);
+  if (empty >= 0) return empty;
+  return lanes.indexOf(Math.min(...lanes.map((order) => order ?? Infinity)));
+}
+
+/** 일이 일어난 자리나 틀 위에 잠깐 보이는 글 */
 export interface Popup {
   readonly text: string;
   readonly place: "seats" | "molds";

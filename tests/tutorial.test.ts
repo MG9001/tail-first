@@ -198,6 +198,16 @@ describe("다시 굽기", () => {
     expect(t.shift.tray.map((b) => b.grade)).toEqual(["light", "perfect"]);
     expect(tutorialGuide(t)).toBe("손님을 눌러 건네요");
   });
+
+  it("이르게 구운 뒤 하나 더 굽다 덜 익히면, 덜 익은 것만 치우고 남은 것을 건네게 한다", () => {
+    let t = tap(wait(bake(3, 3), 0.5));
+    t = tap(wait(t, 0.5));
+    t = tap(wait(t, 1));
+    t = tap(wait(t, 1));
+    expect(t.shift.tray.map((b) => b.grade)).toEqual(["light"]);
+    expect(tutorialStep(t)).toBe("give");
+    expect(tutorialStep(tapTutorialSeat(t, middle))).toBe("done");
+  });
 });
 
 describe("tutorialTarget", () => {

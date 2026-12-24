@@ -4,6 +4,7 @@ import {
   bannerFor,
   eventPopup,
   noteEvent,
+  pickLane,
   NOTICE_SEC,
   tickNotices,
   unlockMessage,
@@ -95,5 +96,18 @@ describe("eventPopup", () => {
     expect(eventPopup({ ...completed, regularBonus: false })).toBeNull();
     expect(eventPopup({ type: "trayFull", mold: 0 })).toBeNull();
     expect(eventPopup({ type: "over" })).toBeNull();
+  });
+});
+
+describe("pickLane", () => {
+  it("비어 있는 가장 아래 줄을 쓴다", () => {
+    expect(pickLane([undefined, undefined, undefined])).toBe(0);
+    expect(pickLane([1, undefined, undefined])).toBe(1);
+    expect(pickLane([undefined, 2, 3])).toBe(0);
+  });
+
+  it("다 찼으면 가장 먼저 뜬 글의 줄을 쓴다", () => {
+    expect(pickLane([4, 2, 3])).toBe(1);
+    expect(pickLane([1, 2, 3])).toBe(0);
   });
 });

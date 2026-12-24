@@ -50,6 +50,19 @@ describe("createOrder", () => {
     }
   });
 
+  it("속마다 같은 확률로 고른다", () => {
+    const singles = orders.filter((o) => orderKinds(o).length === 1);
+    const seconds = many(4000, OPEN, "custard").flatMap((o) =>
+      orderKinds(o).filter((kind) => kind !== "custard"),
+    );
+    for (const kind of OPEN) {
+      const share = singles.filter((o) => o[kind] !== undefined).length / singles.length;
+      expect(Math.abs(share - 1 / 3)).toBeLessThan(0.05);
+    }
+    const second = seconds.filter((kind) => kind === "redbean").length / seconds.length;
+    expect(Math.abs(second - 0.5)).toBeLessThan(0.05);
+  });
+
   it("3개를 섞으면 먼저 고른 속이 1개일 때와 2개일 때가 반반이다", () => {
     const mixed = many(4000, OPEN, "custard").filter(
       (o) => orderSize(o) === 3 && orderKinds(o).length === 2,

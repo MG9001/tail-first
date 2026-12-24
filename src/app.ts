@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { SellScene, type SellSceneData } from "./scenes/SellScene";
-import { applyRun, finishTutorial, type RunResult } from "./storage/save";
+import { applyRun, finishTutorial, type RunResult, type SaveData } from "./storage/save";
 import { createStore, indexedDbBackend } from "./storage/store";
 import { currentDevice, shouldGuideInstall } from "./ui/platform";
 import { hideScreen, showHome, showInstallGuide, showPause, showResult } from "./ui/screens";
@@ -24,8 +24,7 @@ export async function startApp(game: Phaser.Game): Promise<void> {
   const playTutorial = (): void => play("tutorial");
 
   const onTutorialEnd = (): void => {
-    save = finishTutorial(save);
-    void store.save(save);
+    void store.update(finishTutorial).then(({ data }) => (save = data));
     // 장면이 자기 일을 마친 뒤에 다시 시작한다
     queueMicrotask(playScore);
   };
@@ -44,9 +43,13 @@ export async function startApp(game: Phaser.Game): Promise<void> {
     void finishRun(run);
   };
   const finishRun = async (run: RunResult): Promise<void> => {
-    const isNewBest = run.score > save.best.normal.score;
-    save = applyRun(save, run);
-    const saved = await store.save(save);
+    // 그 사이 다른 창이 세운 기록까지 넘어야 새 기록이다
+    let isNewBest = false;
+    const { data, saved } = await store.update((before: SaveData) => {
+      isNewBest = run.score > before.best.normal.score;
+      return applyRun(before, run);
+    });
+    save = data;
     showResult({
       run,
       best: save.best.normal,

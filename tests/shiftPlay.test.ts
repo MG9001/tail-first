@@ -5,6 +5,7 @@ import { orderKinds } from "../src/core/orders";
 import {
   advanceShift,
   createShift,
+  discardBun,
   tapMold,
   tapSeat,
   type ShiftEvent,
@@ -59,6 +60,24 @@ const simpleBot: Bot = (state) => {
   return tapMold(state, target, filling, SCORE_RULES);
 };
 
+/** 덤을 줄 수 있으면 주고, 주문에 없는 붕어빵은 버리며, 나머지는 simpleBot처럼 한다 */
+const generousBot: Bot = (state) => {
+  const extra = state.seats.findIndex(
+    (c) =>
+      c !== null &&
+      c.servedFor !== null &&
+      c.servedFor >= BALANCE.extra.guardSec &&
+      state.tray.some((bun) => bun.grade !== "under" && c.order[bun.filling] !== undefined),
+  );
+  if (extra >= 0) return tapSeat(state, extra, SCORE_RULES);
+
+  const unwanted = state.tray.find((bun) =>
+    state.seats.every((c) => c === null || c.order[bun.filling] === undefined),
+  );
+  if (unwanted) return discardBun(state, unwanted.filling);
+  return simpleBot(state);
+};
+
 const idle: Bot = (state) => ({ state, events: [] });
 
 /** 끝나거나 제한 시간이 될 때까지 한 판을 돌리며 매 진행마다 상태를 확인한다 */
@@ -90,6 +109,24 @@ describe("점수 모드 한 판", () => {
     expect(state.misses).toBeGreaterThanOrEqual(BALANCE.score.lives);
     expect(state.elapsed).toBeLessThan(LIMIT_SEC);
     expect(events.filter((e) => e.type === "over")).toHaveLength(1);
+  });
+
+  it("덤을 주고 버려도 규칙을 지키며 끝난다", () => {
+    let discarded = 0;
+    const counting: Bot = (state) => {
+      const result = generousBot(state);
+      const lost = state.tray.length - result.state.tray.length;
+      if (lost > 0 && result.events.length === 0) discarded += lost;
+      return result;
+    };
+    const runs = [1, 2, 3, 4, 5].map((seed) => play(seed, counting));
+    for (const { state, events } of runs) {
+      const paid = events.reduce((sum, e) => sum + (e.type === "paid" ? e.amount : 0), 0);
+      expect(state.over).toBe(true);
+      expect(state.score).toBe(paid); // 덤과 버리기는 점수를 바꾸지 않는다
+    }
+    expect(runs.flatMap(({ events }) => events).some((e) => e.type === "extra")).toBe(true);
+    expect(discarded).toBeGreaterThan(0);
   });
 
   it("아무것도 하지 않으면 0점으로 60초 안에 끝난다", () => {

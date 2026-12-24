@@ -10,7 +10,7 @@ import {
 } from "../core/shift";
 import { COLOR, panel, stamp, type G } from "./draw";
 import { bubbleItems, countLeft, livesNumber, seatParts } from "./drawSell";
-import { eventPopup, type Banner } from "./messages";
+import { eventPopup, pickLane, type Banner } from "./messages";
 import { PIXEL_RATIO } from "./pixelRatio";
 import type { SellLayout, TrayStack } from "./sellLayout";
 import type { Rect } from "./view";
@@ -52,12 +52,13 @@ interface Labels {
 export const isNameLit = (customer: Customer, rules: ShiftRules): boolean =>
   customer.servedFor === null && inRegularBonus(customer, rules);
 
-/** 영업 화면의 글자와 떠오르는 글. 글자는 배치가 바뀔 때만 새로 만든다. */
+/** 영업 화면의 글자와 잠깐 보이는 글. 글자는 배치가 바뀔 때만 새로 만든다. */
 export class SellHud {
   private layout!: SellLayout;
   private labels: Labels | null = null;
-  /** 떠 있는 글이 겹치지 않게 자리마다 쓰고 있는 줄을 적어 둔다 */
-  private readonly lanes = new Set<string>();
+  /** 떠 있는 글이 겹치지 않게 자리마다 줄을 나눠 쓴다 */
+  private readonly lanes = new Map<string, ({ order: number; label: Text } | undefined)[]>();
+  private popupCount = 0;
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -135,24 +136,28 @@ export class SellHud {
   }
 
   private popup(value: string, r: Rect, place: string): void {
-    const lane = Array.from({ length: POPUP_LANES }, (_, i) => i).find(
-      (i) => !this.lanes.has(`${place}/${i}`),
-    );
-    const key = `${place}/${lane ?? 0}`;
-    this.lanes.add(key);
+    const lanes = this.lanes.get(place) ?? Array.from({ length: POPUP_LANES }, () => undefined);
+    this.lanes.set(place, lanes);
+    const lane = pickLane(lanes.map((popup) => popup?.order));
+    const old = lanes[lane]?.label;
+    if (old) {
+      this.scene.tweens.killTweensOf(old);
+      old.destroy();
+    }
 
-    const y = r.y + r.h * 0.72 - (lane ?? 0) * POPUP_LANE_HEIGHT;
+    const y = r.y + r.h * 0.72 - lane * POPUP_LANE_HEIGHT;
     const label = this.text(r.x + r.w / 2, y, 18, value).setDepth(2);
     label.setStroke("#1F2A44", 6);
     fit(label, r.w);
+    lanes[lane] = { order: this.popupCount++, label };
+    // 제자리에서 흐려진다. 움직이면 늦게 뜬 다른 줄의 글과 겹친다
     this.scene.tweens.add({
       targets: label,
-      y: y - 24,
       alpha: 0,
       delay: 450,
       duration: 600,
       onComplete: () => {
-        this.lanes.delete(key);
+        lanes[lane] = undefined;
         label.destroy();
       },
     });
