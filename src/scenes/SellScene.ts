@@ -81,6 +81,8 @@ const TUTORIAL_DONE_SEC = 1.5;
 const START_GUARD_SEC = 0.3;
 const ENTER_SEC = 0.35;
 const TRASH_WIDTH = 24;
+/** 한 번에 여러 개를 건넬 때 하나씩 뒤따라가는 간격 */
+const HAND_GAP_SEC = 0.07;
 
 /** 영업 장면. 규칙은 core가 정하고, 여기서는 상태를 그리고 누른 곳을 전달한다. */
 export class SellScene extends Phaser.Scene {
@@ -309,13 +311,13 @@ export class SellScene extends Phaser.Scene {
   private tapBoard(tap: () => void, seat?: number): void {
     const before = this.board;
     tap();
-    for (const move of boardMoves(before, this.board, seat)) {
-      this.hooks.sound.play(moveSound(move));
-      this.animate(move);
-    }
+    const moves = boardMoves(before, this.board, seat);
+    // 여러 개를 한 번에 건네도 소리는 한 번만 난다
+    for (const sound of new Set(moves.map(moveSound))) this.hooks.sound.play(sound);
+    moves.forEach((move, i) => this.animate(move, i * HAND_GAP_SEC));
   }
 
-  private animate(move: Move): void {
+  private animate(move: Move, delaySec: number): void {
     const { molds, seats, trash } = this.layout;
     const center = (r: Rect): [number, number] => [r.x + r.w / 2, r.y + r.h / 2];
     if (move.type === "take") {
@@ -328,7 +330,7 @@ export class SellScene extends Phaser.Scene {
       this.fx.fly({ filling: move.filling, grade: "burnt" }, [x, y], [x, y + mold.h * 0.6], [moldBunWidth(mold), 12]);
     } else if (move.type === "hand") {
       const tray = this.trayCell(move.bun.filling);
-      this.fx.fly(move.bun, center(tray), center(seats[move.seat]!), [trayBunWidth(tray), 34]);
+      this.fx.fly(move.bun, center(tray), center(seats[move.seat]!), [trayBunWidth(tray), 34], delaySec);
     } else if (move.type === "toss") {
       const tray = this.trayCell(move.bun.filling);
       this.fx.fly(move.bun, center(tray), center(trash), [trayBunWidth(tray), TRASH_WIDTH]);

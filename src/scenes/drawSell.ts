@@ -245,8 +245,8 @@ export function putMold(layer: Layer, r: Rect, mold: Mold, perfectTo: number, sh
   const side = mold.phase === "cookingBack" ? -1 : 1;
   layer.put(`mold${side}`, r.w, r.h, (ctx) => drawMoldCell(ctx, r.w, r.h, w, side), x, y);
   if (mold.phase === "empty") return;
-  if (mold.phase === "battered") {
-    const grow = 0.55 + 0.45 * Math.min(mold.sinceTap / POUR_SEC, 1);
+  if (mold.phase === "cookingFront" && mold.sinceTap < POUR_SEC) {
+    const grow = 0.55 + 0.45 * (mold.sinceTap / POUR_SEC);
     layer.put("batter", w + EDGE, w * BUN_RATIO + EDGE, (ctx) => drawBatter(ctx, w), x, y, { scaleX: grow, scaleY: grow });
     return;
   }

@@ -12,7 +12,6 @@ const tap = (state: ShiftState) => tapMold(state, 0, "custard", SCORE_RULES).sta
 describe("boardMoves", () => {
   it.each([
     [mold({ phase: "empty", filling: null, front: 0, back: 0 }), { type: "pour", mold: 0 }],
-    [mold({ phase: "battered", filling: null, front: 0, back: 0 }), { type: "fill", mold: 0 }],
     [mold({ phase: "cookingFront", back: 0 }), { type: "flip", mold: 0 }],
     [mold({}), { type: "take", mold: 0, bun: { filling: "redbean", grade: "perfect" } }],
     [mold({ back: 9 }), { type: "burnt", mold: 0, filling: "redbean" }],
@@ -28,6 +27,17 @@ describe("boardMoves", () => {
     const after = { ...base, tray: [light, light] };
     expect(boardMoves(before, after, 2)).toEqual([{ type: "hand", seat: 2, bun: good }]);
     expect(boardMoves(before, after)).toEqual([{ type: "toss", bun: good }]);
+  });
+
+  it("한 번에 여러 개를 건네면 하나씩 움직임을 만든다", () => {
+    const bean = { filling: "redbean", grade: "perfect" } as const;
+    const custard = { filling: "custard", grade: "light" } as const;
+    const before = { ...base, tray: [bean, custard, bean, bean] };
+    const after = { ...base, tray: [bean] };
+    const moves = boardMoves(before, after, 1);
+    expect(moves).toHaveLength(3);
+    expect(moves).toContainEqual({ type: "hand", seat: 1, bun: custard });
+    expect(moves.every((move) => move.type === "hand")).toBe(true);
   });
 
   it("달라진 것이 없으면 비어 있다", () => {

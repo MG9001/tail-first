@@ -13,9 +13,8 @@ import {
 } from "./shift";
 
 export type TutorialStep =
-  | "pour"
   | "choose"
-  | "fill"
+  | "pour"
   | "waitFront"
   | "flip"
   | "waitBack"
@@ -31,7 +30,7 @@ interface Failure {
 export interface TutorialState {
   readonly shift: ShiftState;
   readonly filling: FillingId | null;
-  /** 직전에 잘못 구운 이유. 다음 반죽을 부으면 지운다 */
+  /** 직전에 잘못 구운 이유. 다시 반죽을 부으면 지운다 */
   readonly failed: Failure | null;
 }
 
@@ -97,7 +96,7 @@ export function tapTutorialMold(t: TutorialState, index: number): TutorialState 
     const shift = grade === "under" ? discardBun(state, TUTORIAL_FILLING).state : state;
     return { ...t, shift, failed: { grade, side: failedSide(before, grade) } };
   }
-  const poured = state.molds[index]?.phase === "battered";
+  const poured = before.phase === "empty";
   return { ...t, shift: state, failed: poured ? null : t.failed };
 }
 
@@ -118,9 +117,8 @@ export function tutorialStep({ shift, filling }: TutorialState): TutorialStep {
   const { perfectFrom } = BALANCE.doneness;
   switch (mold.phase) {
     case "empty":
-      return "pour";
     case "battered":
-      return filling === null ? "choose" : "fill";
+      return filling === null ? "choose" : "pour";
     case "cookingFront":
       return mold.front < perfectFrom ? "waitFront" : "flip";
     case "cookingBack":
@@ -138,7 +136,6 @@ export interface TutorialTarget {
 export function tutorialTarget(t: TutorialState): TutorialTarget | null {
   switch (tutorialStep(t)) {
     case "pour":
-    case "fill":
     case "flip":
     case "takeOut":
       return { kind: "mold", index: TUTORIAL_MOLD };
@@ -154,9 +151,8 @@ export function tutorialTarget(t: TutorialState): TutorialTarget | null {
 }
 
 const GUIDES: Record<TutorialStep, string> = {
-  pour: "빈 틀을 눌러 반죽을 부어요",
   choose: "아래에서 팥을 골라요",
-  fill: "틀을 눌러 팥을 넣어요",
+  pour: "빈 틀을 눌러 반죽과 팥을 넣어요",
   waitFront: "노릇노릇해질 때까지 기다려요",
   flip: "노릇노릇해요! 눌러서 뒤집어요",
   waitBack: "뒷면도 노릇노릇해질 때까지 기다려요",

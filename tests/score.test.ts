@@ -7,17 +7,17 @@ const withMisses = (misses: number) => ({ ...createShift(SCORE_RULES), misses })
 
 describe("시간에 따른 난이도", () => {
   it("손님 간격은 210초까지 고르게 줄고 그 뒤로 그대로다", () => {
-    expect(SCORE_RULES.arrivalSec(0)).toBeCloseTo(11);
-    expect(SCORE_RULES.arrivalSec(105)).toBeCloseTo(7.75);
-    expect(SCORE_RULES.arrivalSec(210)).toBeCloseTo(4.5);
-    expect(SCORE_RULES.arrivalSec(999)).toBeCloseTo(4.5);
+    expect(SCORE_RULES.arrivalSec(0)).toBeCloseTo(12);
+    expect(SCORE_RULES.arrivalSec(105)).toBeCloseTo(9);
+    expect(SCORE_RULES.arrivalSec(210)).toBeCloseTo(6);
+    expect(SCORE_RULES.arrivalSec(999)).toBeCloseTo(6);
   });
 
   it("인내심도 210초까지 고르게 줄고 그 뒤로 그대로다", () => {
-    expect(SCORE_RULES.patienceSec(0)).toBeCloseTo(25);
-    expect(SCORE_RULES.patienceSec(105)).toBeCloseTo(18.5);
-    expect(SCORE_RULES.patienceSec(210)).toBeCloseTo(12);
-    expect(SCORE_RULES.patienceSec(999)).toBeCloseTo(12);
+    expect(SCORE_RULES.patienceSec(0)).toBeCloseTo(35);
+    expect(SCORE_RULES.patienceSec(105)).toBeCloseTo(27.5);
+    expect(SCORE_RULES.patienceSec(210)).toBeCloseTo(20);
+    expect(SCORE_RULES.patienceSec(999)).toBeCloseTo(20);
   });
 
   it("60초부터 주문이 최대 3개가 된다", () => {
@@ -68,7 +68,7 @@ describe("고정 값", () => {
   it("일반 난이도의 틀, 진열대, 자리, 단골 값을 쓴다", () => {
     expect(SCORE_RULES).toMatchObject({
       moldCount: 6,
-      heatRate: 1,
+      heatRate: 0.75,
       perfectTo: 7,
       trayCapacity: 8,
       seats: 3,
@@ -76,7 +76,7 @@ describe("고정 값", () => {
       firstArrivalSec: 2,
       traitChance: 0.2,
       regularEvery: 5,
-      regularBonusWithinSec: 10,
+      regularBonusWithinSec: 13,
     });
   });
 });
@@ -105,11 +105,11 @@ describe("createScoreRules", () => {
     expect([hard.orderMax(59), hard.orderMax(60)]).toEqual([2, 4]);
   });
 
-  it("여유 모드는 천천히 익고 생명 5개, 인내심 1.6배, 단골 보너스 20초다", () => {
+  it("여유 모드는 천천히 익고 생명 5개, 인내심 1.3배, 단골 보너스 20초다", () => {
     const relaxed = rules({ relaxed: true });
-    expect(relaxed).toMatchObject({ heatRate: 0.7, lives: 5, regularBonusWithinSec: 20, seats: 3 });
-    expect(relaxed.patienceSec(0)).toBeCloseTo(40);
-    expect(relaxed.arrivalSec(0)).toBeCloseTo(11);
+    expect(relaxed).toMatchObject({ heatRate: 0.6, lives: 5, regularBonusWithinSec: 20, seats: 3 });
+    expect(relaxed.patienceSec(0)).toBeCloseTo(45.5);
+    expect(relaxed.arrivalSec(0)).toBeCloseTo(12);
     const missed = (misses: number) => ({ ...createShift(relaxed), misses });
     expect([relaxed.isOver(missed(4)), relaxed.isOver(missed(5))]).toEqual([false, true]);
   });

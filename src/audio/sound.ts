@@ -109,10 +109,8 @@ class Engine {
     switch (id) {
       case "pour":
         this.hiss(now, 0.2, 900, 300, 0.22);
-        break;
-      case "fill":
-        this.tone(now, 62, 0.09, 0.2, "sine", 50);
-        this.hiss(now + 0.05, 0.16, 5200, 3400, 0.12);
+        this.tone(now + 0.12, 62, 0.09, 0.2, "sine", 50);
+        this.hiss(now + 0.17, 0.16, 5200, 3400, 0.12);
         break;
       case "flip":
         this.hiss(now, 0.13, 700, 2600, 0.22);

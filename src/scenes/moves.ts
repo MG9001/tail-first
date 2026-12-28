@@ -5,7 +5,7 @@ import type { ShiftEvent, ShiftState } from "../core/shift";
 
 /** 한 번 눌러서 붕어빵에 일어난 일. 움직임과 소리를 여기에 맞춘다 */
 export type Move =
-  | { type: "pour" | "fill" | "flip"; mold: number }
+  | { type: "pour" | "flip"; mold: number }
   | { type: "take"; mold: number; bun: Bun }
   | { type: "burnt"; mold: number; filling: FillingId }
   | { type: "hand"; seat: number; bun: Bun }
@@ -17,16 +17,19 @@ export function boardMoves(before: ShiftState, after: ShiftState, seat?: number)
   before.molds.forEach((from, mold) => {
     const to = after.molds[mold]!;
     if (from.phase === to.phase) return;
-    if (to.phase === "battered") moves.push({ type: "pour", mold });
-    else if (to.phase === "cookingFront") moves.push({ type: "fill", mold });
+    if (to.phase === "cookingFront") moves.push({ type: "pour", mold });
     else if (to.phase === "cookingBack") moves.push({ type: "flip", mold });
     else if (after.tray.length > before.tray.length) {
       moves.push({ type: "take", mold, bun: after.tray[after.tray.length - 1]! });
     } else if (from.filling !== null) moves.push({ type: "burnt", mold, filling: from.filling });
   });
   if (after.tray.length < before.tray.length) {
-    const bun = before.tray.find((item, i) => item !== after.tray[i])!;
-    moves.push(seat === undefined ? { type: "toss", bun } : { type: "hand", seat, bun });
+    let kept = 0;
+    for (const bun of before.tray) {
+      // 남은 것은 순서가 그대로라 차례로 맞춰 보면 빠진 것만 남는다
+      if (bun === after.tray[kept]) kept += 1;
+      else moves.push(seat === undefined ? { type: "toss", bun } : { type: "hand", seat, bun });
+    }
   }
   return moves;
 }

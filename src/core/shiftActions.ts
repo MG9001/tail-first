@@ -26,7 +26,7 @@ function findBun(
 
 const removeAt = (tray: readonly Bun[], index: number): Bun[] => tray.filter((_, i) => i !== index);
 
-/** 틀을 누를 때마다 반죽, 속, 뒤집기, 꺼내기로 나아간다. filling은 지금 고른 속이다. */
+/** 틀을 누를 때마다 반죽과 속 넣기, 뒤집기, 꺼내기로 나아간다. filling은 지금 고른 속이다. */
 export function tapMold(
   state: ShiftState,
   index: number,
@@ -42,12 +42,11 @@ export function tapMold(
 
   switch (mold.phase) {
     case "empty":
-      return silent(put(pour(mold)));
-    case "battered":
+    case "battered": // 영업에서는 반죽만 부은 채로 머물지 않는다
       if (filling === null || !rules.openFillings(state.score).includes(filling)) {
         return silent(state);
       }
-      return silent(put(fill(mold, filling)));
+      return silent(put(fill(pour(mold), filling)));
     case "cookingFront":
       return silent(put(flip(mold)));
     case "cookingBack": {
@@ -170,11 +169,36 @@ function giveExtra(state: ShiftState, seat: number, customer: Customer): ShiftRe
   };
 }
 
-/** 기다리는 손님이면 하나 건네고, 다 받은 손님이면 덤을 준다. */
+/**
+ * 줄 수 있는 것을 한 번에 다 건네고, 값은 모아서 한 번만 알린다.
+ * 덜 익은 것은 생명을 잃게 하므로 좋은 것에 섞지 않는다. 그것뿐일 때만 하나씩 나간다.
+ */
+function handAll(state: ShiftState, seat: number, rules: ShiftRules): ShiftResult {
+  let amount = 0;
+  const others: ShiftEvent[] = [];
+  let next = state;
+  for (;;) {
+    const customer = next.seats[seat];
+    if (!customer || customer.servedFor !== null) break;
+    const bun = next.tray[findBun(next.tray, orderKinds(customer.remaining), HAND_FIRST)];
+    if (bun === undefined || (bun.grade === "under" && next !== state)) break;
+    const handed = hand(next, seat, customer, rules);
+    next = handed.state;
+    for (const event of handed.events) {
+      if (event.type === "paid") amount += event.amount;
+      else others.push(event);
+    }
+    if (bun.grade === "under") break;
+  }
+  if (next === state) return silent(state);
+  return { state: next, events: [{ type: "paid", seat, amount }, ...others] };
+}
+
+/** 기다리는 손님이면 주문한 것을 건네고, 다 받은 손님이면 덤을 준다. */
 export function tapSeat(state: ShiftState, seat: number, rules: ShiftRules): ShiftResult {
   const customer = state.seats[seat];
   if (state.over || customer === null || customer === undefined) return silent(state);
-  if (customer.servedFor === null) return hand(state, seat, customer, rules);
+  if (customer.servedFor === null) return handAll(state, seat, rules);
   // 연달아 건네다 실수로 덤까지 주지 않게 한다
   if (customer.servedFor < BALANCE.extra.guardSec) return silent(state);
   return giveExtra(state, seat, customer);

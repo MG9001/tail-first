@@ -23,18 +23,18 @@ function wait(t: TutorialState, seconds: number): TutorialState {
   return t;
 }
 
+/** 팥의 익힘이 doneness만큼 오르는 동안 기다린다 */
+const cook = (t: TutorialState, doneness: number) => wait(t, doneness / TUTORIAL_RULES.heatRate);
+
 const tap = (t: TutorialState) => tapTutorialMold(t, TUTORIAL_MOLD);
 const mold = (t: TutorialState) => t.shift.molds[TUTORIAL_MOLD]!;
 const middle = Math.floor(BALANCE.customers.maxWaiting / 2);
 
 /** 팥을 넣어 앞면이 익기 시작한 상태 */
-function filled(): TutorialState {
-  const poured = tap(chooseTutorialFilling(createTutorial(), TUTORIAL_FILLING));
-  return tap(wait(poured, 0.5));
-}
+const filled = (): TutorialState => tap(chooseTutorialFilling(createTutorial(), TUTORIAL_FILLING));
 
-/** 앞면과 뒷면을 주어진 시간만큼 굽고 꺼낸다 */
-const bake = (front: number, back: number) => tap(wait(tap(wait(filled(), front)), back));
+/** 앞면과 뒷면을 주어진 만큼 익히고 꺼낸다 */
+const bake = (front: number, back: number) => tap(cook(tap(cook(filled(), front)), back));
 
 /** 익힘 값을 바로 넣는다 */
 function withMold(phase: "cookingFront" | "cookingBack", front: number, back: number): TutorialState {
@@ -44,7 +44,7 @@ function withMold(phase: "cookingFront" | "cookingBack", front: number, back: nu
 }
 
 describe("createTutorial", () => {
-  it("팥 하나를 주문한 손님이 가운데 자리에 서 있고 반죽부터 안내한다", () => {
+  it("팥 하나를 주문한 손님이 가운데 자리에 서 있고 속 고르기부터 안내한다", () => {
     const t = createTutorial();
     expect(TUTORIAL_MOLD).toBe(Math.floor(BALANCE.mold.columns / 2));
     expect(TUTORIAL_FILLING).toBe("redbean");
@@ -53,8 +53,8 @@ describe("createTutorial", () => {
     );
     expect(t.shift.seats[middle]).toMatchObject({ order: { redbean: 1 }, patience: Infinity });
     expect(t).toMatchObject({ filling: null, failed: null });
-    expect(tutorialStep(t)).toBe("pour");
-    expect(tutorialGuide(t)).toBe("빈 틀을 눌러 반죽을 부어요");
+    expect(tutorialStep(t)).toBe("choose");
+    expect(tutorialGuide(t)).toBe("아래에서 팥을 골라요");
   });
 
   it("열린 속은 팥 하나이고 끝나지 않는다", () => {
@@ -71,18 +71,16 @@ describe("진행", () => {
       return t;
     };
     let t = note(createTutorial());
+    t = note(chooseTutorialFilling(t, "redbean"));
     t = note(tap(t));
-    t = note(chooseTutorialFilling(wait(t, 0.5), "redbean"));
+    t = note(cook(t, 5));
     t = note(tap(t));
-    t = note(wait(t, 5));
-    t = note(tap(t));
-    t = note(wait(t, 5));
+    t = note(cook(t, 5));
     t = note(tap(t));
     t = note(tapTutorialSeat(t, middle));
     expect(seen).toEqual([
-      ["pour", "빈 틀을 눌러 반죽을 부어요"],
       ["choose", "아래에서 팥을 골라요"],
-      ["fill", "틀을 눌러 팥을 넣어요"],
+      ["pour", "빈 틀을 눌러 반죽과 팥을 넣어요"],
       ["waitFront", "노릇노릇해질 때까지 기다려요"],
       ["flip", "노릇노릇해요! 눌러서 뒤집어요"],
       ["waitBack", "뒷면도 노릇노릇해질 때까지 기다려요"],
@@ -98,9 +96,9 @@ describe("진행", () => {
     expect(tutorialStep(t)).toBe("done");
   });
 
-  it("속을 미리 고르면 choose를 건너뛴다", () => {
-    const t = tap(chooseTutorialFilling(createTutorial(), "redbean"));
-    expect(tutorialStep(t)).toBe("fill");
+  it("속을 고르기 전에는 틀을 눌러도 그대로다", () => {
+    const t = createTutorial();
+    expect(tap(t)).toBe(t);
   });
 
   it("열리지 않은 속은 고를 수 없다", () => {
@@ -150,7 +148,7 @@ describe("다시 굽기", () => {
     [1, 5, "front", "앞면이"],
     [5, 1, "back", "뒷면이"],
     [1, 1, "both", "양쪽이"],
-  ] as const)("앞 %s초, 뒤 %s초는 덜 익어서 치우고 이유를 알려 준다", (front, back, side, word) => {
+  ] as const)("앞 %s, 뒤 %s만큼는 덜 익어서 치우고 이유를 알려 준다", (front, back, side, word) => {
     const t = bake(front, back);
     expect(t.shift.tray).toEqual([]);
     expect(mold(t)).toEqual(createMold());
@@ -166,7 +164,7 @@ describe("다시 굽기", () => {
     [5, 8, "back"],
     [8, 8, "both"],
     [8, 1, "front"],
-  ] as const)("앞 %s초, 뒤 %s초는 탄 면을 적는다", (front, back, side) => {
+  ] as const)("앞 %s, 뒤 %s만큼는 탄 면을 적는다", (front, back, side) => {
     const t = bake(front, back);
     expect(t.shift.tray).toEqual([]);
     expect(t.failed).toEqual({ grade: "burnt", side });
@@ -178,7 +176,7 @@ describe("다시 굽기", () => {
 
   it("다시 반죽을 부으면 이유를 지운다", () => {
     const t = tap(bake(1, 5));
-    expect(mold(t).phase).toBe("battered");
+    expect(mold(t).phase).toBe("cookingFront");
     expect(t.failed).toBeNull();
   });
 
@@ -192,18 +190,16 @@ describe("다시 굽기", () => {
 
   it("딱 좋은 것이 함께 있으면 그것을 건네므로 일렀다고 하지 않는다", () => {
     let t = tap(wait(bake(3, 3), 0.5));
-    t = tap(wait(t, 0.5));
-    t = tap(wait(t, 5));
-    t = tap(wait(t, 5));
+    t = tap(cook(t, 5));
+    t = tap(cook(t, 5));
     expect(t.shift.tray.map((b) => b.grade)).toEqual(["light", "perfect"]);
     expect(tutorialGuide(t)).toBe("손님을 눌러 건네요");
   });
 
   it("이르게 구운 뒤 하나 더 굽다 덜 익히면, 덜 익은 것만 치우고 남은 것을 건네게 한다", () => {
     let t = tap(wait(bake(3, 3), 0.5));
-    t = tap(wait(t, 0.5));
-    t = tap(wait(t, 1));
-    t = tap(wait(t, 1));
+    t = tap(cook(t, 1));
+    t = tap(cook(t, 1));
     expect(t.shift.tray.map((b) => b.grade)).toEqual(["light"]);
     expect(tutorialStep(t)).toBe("give");
     expect(tutorialStep(tapTutorialSeat(t, middle))).toBe("done");
@@ -215,10 +211,8 @@ describe("tutorialTarget", () => {
 
   it("지금 눌러야 할 곳을 가리킨다", () => {
     const start = createTutorial();
-    expect(tutorialTarget(start)).toEqual(onMold);
-    const poured = tap(start);
-    expect(tutorialTarget(poured)).toEqual({ kind: "filling", index: 0 });
-    expect(tutorialTarget(chooseTutorialFilling(poured, TUTORIAL_FILLING))).toEqual(onMold);
+    expect(tutorialTarget(start)).toEqual({ kind: "filling", index: 0 });
+    expect(tutorialTarget(chooseTutorialFilling(start, TUTORIAL_FILLING))).toEqual(onMold);
     expect(tutorialTarget(withMold("cookingFront", 5, 0))).toEqual(onMold);
     expect(tutorialTarget(withMold("cookingBack", 5, 5))).toEqual(onMold);
     expect(tutorialTarget(bake(5, 5))).toEqual({ kind: "seat", index: middle });

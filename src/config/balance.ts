@@ -3,7 +3,7 @@ export const BALANCE = {
   heatSpeed: 1.0, // 초당 익힘. 속재료와 모드의 heatRate를 곱한다
   doneness: { lightFrom: 2, perfectFrom: 4, perfectTo: 7, perfectToUpgraded: 8 }, // perfectTo부터 탄다
   maxDeltaSec: 0.1, // 멈췄다 돌아와도 한 번에 이만큼만 흐른다
-  tapGuardSec: { battered: 0.2, cooking: 0.4 }, // 같은 틀을 연달아 눌러 생기는 실수를 막는다
+  tapGuardSec: { battered: 0.2, cooking: 0.4 }, // 같은 틀을 연달아 눌러 생기는 실수를 막는다. battered는 1단계 시험판에서만 쓴다
   tray: { initial: 8, upgraded: 12 },
   customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2, mixedChance: 0.5 }, // mixedChance는 2개 이상 주문이 두 종류를 섞을 확률
   // 14일 모드의 일차별 난이도. patience는 초, regulars는 손님 수에 포함되는 단골 방문 수
@@ -28,13 +28,14 @@ export const BALANCE = {
     lives: 3,
     firstArrivalSec: 2,
     rampSec: 210,
-    arrivalSec: { from: 11, to: 4.5 },
-    patienceSec: { from: 25, to: 12 },
+    heatRate: 0.75,
+    arrivalSec: { from: 12, to: 6 },
+    patienceSec: { from: 35, to: 20 },
     orderMax: { first: 2, later: 3, laterFromSec: 60 },
     queueMax: 3,
     regularEvery: 5, // 다섯 번째 손님마다 단골
     traitChance: 0.2,
-    relaxed: { lives: 5, patienceRate: 1.6 },
+    relaxed: { lives: 5, patienceRate: 1.3, heatRate: 0.6 },
   },
   // 점수 모드의 하드 난이도
   hard: {
@@ -48,7 +49,7 @@ export const BALANCE = {
     regularBonusWithinSec: 15,
     tray: 12,
   },
-  regularFirst: { noticeSec: 8, bonusWithinSec: 10, bonusPerItem: 5, othersPatienceLossSec: 3, minPatienceLeftSec: 1 },
+  regularFirst: { noticeSec: 8, bonusWithinSec: 13, bonusPerItem: 5, othersPatienceLossSec: 3, minPatienceLeftSec: 1 },
   bonus: { perfect: 6, orderComplete: 2 },
   combo: [{ from: 3, bonus: 3 }, { from: 6, bonus: 5 }], // 모두 perfect로 연속 완료한 손님 수, 손님당 보너스
   extra: { guardSec: 0.4, windowSec: 2, othersPatienceGainSec: 3 }, // 덤
@@ -62,7 +63,7 @@ export const BALANCE = {
   birthdayMultiplier: 2,
   memoryCardPerfectCount: 10,
   threeStarRate: 1.2,
-  relaxed: { heatRate: 0.7, patienceSec: 40, regularBonusWithinSec: 20 },
+  relaxed: { heatRate: 0.7, patienceSec: 40, regularBonusWithinSec: 20 }, // 앞의 둘은 14일 모드에서만 쓴다
   // heatRate는 익는 속도, unlockScore는 점수 모드, unlockDay는 14일 모드에서 나오는 때
   fillings: [
     { id: "redbean", name: "팥", price: 10, heatRate: 1.0, unlockScore: 0, unlockDay: 1 },

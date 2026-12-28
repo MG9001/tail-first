@@ -75,7 +75,7 @@ describe("시간 진행", () => {
     const start = quiet({ molds: [mold], seats: [customer(1), null, null] });
     const { state } = advanceShift(start, 30, SCORE_RULES, seeded(1));
     expect(state.elapsed).toBeCloseTo(0.1);
-    expect(state.molds[0]!.front).toBeCloseTo(1.1);
+    expect(state.molds[0]!.front).toBeCloseTo(1 + 0.1 * SCORE_RULES.heatRate);
     expect(state.seats[0]!.patience).toBeCloseTo(24.9);
     expect(state.seats[0]!.seatedFor).toBeCloseTo(0.1);
   });

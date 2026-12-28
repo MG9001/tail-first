@@ -55,7 +55,7 @@ export const BALANCE = {
   heatSpeed: 1.0, // 초당 익힘. 속재료와 모드의 heatRate를 곱한다
   doneness: { lightFrom: 2, perfectFrom: 4, perfectTo: 7, perfectToUpgraded: 8 }, // perfectTo부터 탄다
   maxDeltaSec: 0.1, // 멈췄다 돌아와도 한 번에 이만큼만 흐른다
-  tapGuardSec: { battered: 0.2, cooking: 0.4 }, // 같은 틀을 연달아 눌러 생기는 실수를 막는다
+  tapGuardSec: { battered: 0.2, cooking: 0.4 }, // 같은 틀을 연달아 눌러 생기는 실수를 막는다. battered는 1단계 시험판에서만 쓴다
   tray: { initial: 8, upgraded: 12 },
   customers: { maxWaiting: 3, orderMin: 1, maxKindsPerOrder: 2, mixedChance: 0.5 }, // mixedChance는 2개 이상 주문이 두 종류를 섞을 확률
   // 14일 모드의 일차별 난이도. patience는 초, regulars는 손님 수에 포함되는 단골 방문 수
@@ -80,13 +80,14 @@ export const BALANCE = {
     lives: 3,
     firstArrivalSec: 2,
     rampSec: 210,
-    arrivalSec: { from: 11, to: 4.5 },
-    patienceSec: { from: 25, to: 12 },
+    heatRate: 0.75,
+    arrivalSec: { from: 12, to: 6 },
+    patienceSec: { from: 35, to: 20 },
     orderMax: { first: 2, later: 3, laterFromSec: 60 },
     queueMax: 3,
     regularEvery: 5, // 다섯 번째 손님마다 단골
     traitChance: 0.2,
-    relaxed: { lives: 5, patienceRate: 1.6 },
+    relaxed: { lives: 5, patienceRate: 1.3, heatRate: 0.6 },
   },
   // 점수 모드의 하드 난이도
   hard: {
@@ -100,7 +101,7 @@ export const BALANCE = {
     regularBonusWithinSec: 15,
     tray: 12,
   },
-  regularFirst: { noticeSec: 8, bonusWithinSec: 10, bonusPerItem: 5, othersPatienceLossSec: 3, minPatienceLeftSec: 1 },
+  regularFirst: { noticeSec: 8, bonusWithinSec: 13, bonusPerItem: 5, othersPatienceLossSec: 3, minPatienceLeftSec: 1 },
   bonus: { perfect: 6, orderComplete: 2 },
   combo: [{ from: 3, bonus: 3 }, { from: 6, bonus: 5 }], // 모두 perfect로 연속 완료한 손님 수, 손님당 보너스
   extra: { guardSec: 0.4, windowSec: 2, othersPatienceGainSec: 3 }, // 덤
@@ -114,7 +115,7 @@ export const BALANCE = {
   birthdayMultiplier: 2,
   memoryCardPerfectCount: 10,
   threeStarRate: 1.2,
-  relaxed: { heatRate: 0.7, patienceSec: 40, regularBonusWithinSec: 20 },
+  relaxed: { heatRate: 0.7, patienceSec: 40, regularBonusWithinSec: 20 }, // 앞의 둘은 14일 모드에서만 쓴다
   // heatRate는 익는 속도, unlockScore는 점수 모드, unlockDay는 14일 모드에서 나오는 때
   fillings: [
     { id: "redbean", name: "팥", price: 10, heatRate: 1.0, unlockScore: 0, unlockDay: 1 },
@@ -139,12 +140,12 @@ export const BALANCE = {
 ### 틀 상태
 
 ```text
-empty -> battered -> cookingFront -> cookingBack -> empty
-         (반죽)      (속 넣고 닫음)   (뒤집음)       (꺼냄)
+empty -> cookingFront -> cookingBack -> empty
+         (반죽과 속)     (뒤집음)       (꺼냄)
 ```
 
 - 상태는 입력으로만 바뀐다. 자동으로 뒤집히거나 꺼내지지 않는다.
-- `battered`에서는 익힘이 오르지 않는다.
+- 반죽만 부은 `battered` 상태는 1단계 시험판(`?trial`)에만 있다. 이때는 익힘이 오르지 않는다.
 - 꺼내기는 `cookingBack`에서만 된다. 덜 익어도 꺼낼 수 있다.
 - 진열대가 가득 차면 꺼내지 않고 틀에 둔다. 익힘은 계속 오른다.
 - 탄 붕어빵은 진열대로 가지 않고 버려진다. 진열대가 가득 차 있어도 버릴 수 있다.
@@ -152,7 +153,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 
 ### 익힘
 
-- 매 프레임 `doneness += deltaSec * heatSpeed * 속재료의 heatRate`. 여유 모드와 하드 난이도는 각자의 `heatRate`를 더 곱한다. 틀의 위치에 따른 차이는 없다.
+- 매 프레임 `doneness += deltaSec * heatSpeed * 속재료의 heatRate`. 점수 모드, 여유 모드, 하드 난이도는 각자의 `heatRate`를 더 곱한다. 틀의 위치에 따른 차이는 없다.
 - 판정 경계는 익힘 값으로 모든 속재료가 같다. 그래서 빨리 익는 속은 완성 구간이 짧고, 천천히 익는 속은 길다.
 - 앞면과 뒷면을 따로 누적하며, 현재 아래쪽인 면만 익는다.
 - 판정: 2 미만 `under`, 2 이상 4 미만 `light`, 4 이상 7 미만 `perfect`, 7 이상 `burnt`.
@@ -174,7 +175,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 지금 열린 속재료 중에서만 고르고, 단골이 안 먹는 속은 제외한다.
 - 수첩의 단골은 좋아하는 속이 아직 안 열렸어도 온다. 이때는 주문에 꼭 들어간 다른 속의 무늬로 예고한다.
 - 단골은 좋아하는 속을 1개 이상 주문한다. 아직 안 열렸으면 남은 것 중에서 무작위로 고른다.
-- 붕어빵은 하나씩 나눠 줄 수 있다. 손님을 눌렀을 때 줄 수 있는 종류가 진열대에 없으면 아무것도 주지 않는다.
+- 손님을 한 번 누르면 줄 수 있는 것을 한 번에 다 준다. 모자라면 있는 만큼만 주고 나머지는 나중에 줄 수 있다. 손님을 눌렀을 때 줄 수 있는 종류가 진열대에 없으면 아무것도 주지 않는다.
 - 손님 말풍선에는 남은 종류와 개수만 표시한다.
 - 개당 가격 순서:
   1. 정가. `light`는 정가 그대로, `under`는 정가 × 0.5를 올림
@@ -196,7 +197,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 예고한 단골은 취소하지 않는다. 줄이 가득 차 있으면 자리가 날 때까지 도착을 미룬다.
 - 도착한 단골은 줄 맨 앞으로 가서 다음 빈자리에 선다. 이미 자리에 선 손님을 밀어내지 않는다. 단골이 여럿이면 도착 순서대로 선다.
 - 줄에서는 먼저 온 다른 단골 뒤, 일반 손님 앞에 선다.
-- 자리에 선 뒤 10초 안에 주문을 모두 채우면 주문 개수 × 5를 더 준다. 여유 모드는 20초, 하드 난이도는 15초다. `under`가 섞이면 주지 않는다.
+- 자리에 선 뒤 13초 안에 주문을 모두 채우면 주문 개수 × 5를 더 준다. 여유 모드는 20초, 하드 난이도는 15초다. `under`가 섞이면 주지 않는다.
 - 이 보너스에는 생일 2배를 적용하지 않는다. 늦어도 벌점은 없다.
 - 보너스를 받는 순간, 그 단골보다 먼저 자리에 서서 아직 기다리는 손님의 인내심이 3초 줄어든다. 최소 1초는 남기므로 이것 때문에 바로 떠나지는 않는다. 줄에 있는 손님은 영향이 없다.
 - 주문을 다 채웠을 때는 온기 지급, 콤보, 다른 손님의 인내심 감소 순서로 처리한다. 떠난 손님과 생명은 그다음 시간 진행에서 처리한다.
@@ -286,7 +287,7 @@ empty -> battered -> cookingFront -> cookingBack -> empty
 - 굽기, 주문, 판매, 콤보, 덤, 단골 먼저, 주민 성격 규칙은 같은 `core` 함수를 쓴다. 모드는 손님이 오는 때와 난이도 값, 끝나는 조건만 정한다.
 - 지갑, 장비, 단골 수첩, 추억 카드를 함께 쓴다.
 - 종료 화면과 정산 화면에서 결과 이미지를 공유할 수 있다. 이미지에는 단골의 이름, 얼굴, 한마디를 넣지 않는다.
-- 여유 모드는 굽는 속도 0.7배, 단골 보너스 20초를 함께 쓴다. 점수 모드에서는 생명 5개와 인내심 1.6배, 14일 모드에서는 인내심 40초를 쓴다. 점수 모드의 최고 기록은 여유 모드와 따로 남긴다.
+- 여유 모드는 단골 보너스 20초를 함께 쓴다. 점수 모드에서는 굽는 속도 0.6배(보통은 0.75배), 생명 5개, 인내심 1.3배를, 14일 모드에서는 굽는 속도 0.7배와 인내심 40초를 쓴다. 점수 모드의 최고 기록은 여유 모드와 따로 남긴다.
 
 ## 6. 데이터
 
@@ -355,11 +356,10 @@ interface SaveData {
 
 | 동작 | 조작 |
 | --- | --- |
-| 반죽 붓기 | 빈 틀 누르기 |
-| 속 넣기 | 속재료를 고른 상태에서 반죽 틀 누르기 |
+| 반죽과 속 넣기 | 속재료를 고른 상태에서 빈 틀 누르기. 영업은 팥을 고른 채 시작한다 |
 | 뒤집기 | 앞면이 익는 틀 누르기 |
 | 꺼내기 | 뒷면이 익는 틀 누르기 |
-| 건네기 | 손님 누르기. 주문에 맞는 붕어빵을 판정이 좋은 것부터 하나씩 준다 |
+| 건네기 | 손님 누르기. 주문에 맞는 붕어빵을 판정이 좋은 것부터 줄 수 있는 만큼 한 번에 준다. `under`는 좋은 것과 섞지 않고, 그것뿐일 때만 하나씩 준다 |
 | 덤 주기 | 주문을 다 받고 웃는 손님을 다시 누르기 |
 | 버리기 | 진열대에서 속재료 칸을 고른 뒤 버리기 통 누르기. 판정이 나쁜 것부터 하나씩 버린다 |
 
@@ -367,13 +367,13 @@ interface SaveData {
 - 2단계부터 진열대는 붕어빵을 하나씩 늘어놓지 않고 속재료별 최대 6칸으로 묶어 개수를 보여 준다. 판정이 섞이면 가장 나쁜 판정도 함께 표시한다. 전체 개수는 "5/8"처럼 적는다.
 - 익힘은 붕어빵 색으로 보여 준다. 흰 반죽색 `#FFFCF4`, 연노랑 `#FBDC96`, 노릇노릇(완성) `#DE9636`, 검정의 4단계이며 뒤로 갈수록 어두워져 밝기로도 구분된다. 숫자 타이머와 김은 표시하지 않는다.
 - 뒤집으면 붕어빵의 좌우가 바뀌고, 먼저 익힌 앞면 색은 아래 테두리로 남는다.
-- 모든 조작은 누르기로 한다. 밀기와 끌기는 쓰지 않는다. 같은 틀을 누를 때마다 반죽, 속, 뒤집기, 꺼내기 순서로 진행한다.
-- 같은 틀을 연달아 누른 실수를 막기 위해 반죽을 부은 뒤 0.2초, 속을 넣거나 뒤집은 뒤 0.4초 안의 터치는 무시한다.
+- 모든 조작은 누르기로 한다. 밀기와 끌기는 쓰지 않는다. 같은 틀을 누를 때마다 반죽과 속 넣기, 뒤집기, 꺼내기 순서로 진행한다.
+- 같은 틀을 연달아 누른 실수를 막기 위해 속을 넣거나 뒤집은 뒤 0.4초 안의 터치는 무시한다.
 - 화면 배치: 위 손님, 가운데 틀, 아래 진열대와 속재료.
 - 속재료 단추는 한 줄에 최대 6개를 놓고, 열리지 않은 것은 보여 주지 않는다. 버리기 통은 진열대 오른쪽에 둔다.
 - 속재료는 붕어빵에 찍힌 무늬와 색을 함께 써서 구분한다. 진열대, 말풍선, 속재료 그릇에 같은 무늬를 쓴다.
 - 말풍선에는 무늬 옆에 개수를 숫자로만 적고, 인내심 막대를 말풍선 안 아래쪽에 둔다. 단골은 이름표에 별을 붙인다.
-- 튜토리얼에서는 반죽, 속, 뒤집기, 꺼내기, 건네기를 그 순간에 한 줄씩 안내한다.
+- 튜토리얼에서는 속 고르기, 반죽과 속 넣기, 뒤집기, 꺼내기, 건네기를 그 순간에 한 줄씩 안내한다.
 - 점수 모드에서는 남은 생명, 점수, 콤보를 항상 보여 준다. 생명은 숫자와 그림을 함께 쓴다.
 - 시작 화면의 큰 버튼은 "오늘의 장사"와 "달무리 골목 14일" 두 개만 둔다. 14일 모드를 만들기 전에는 첫 버튼만 보여 준다.
 
@@ -408,7 +408,7 @@ interface SaveData {
 - [x] 콤보, 덤, 주민 성격 3종
 - [x] `under`를 받은 손님이 생명을 하나 잃게 하고, `light`가 섞인 주문은 콤보를 올리지 않는다
 - [x] 진열대 버리기, `under`가 섞인 주문의 보너스 제외
-- [x] 골목 주민으로 단골 예고, 새치기, 10초 보너스, 다른 손님 인내심 감소
+- [x] 골목 주민으로 단골 예고, 새치기, 13초 보너스, 다른 손님 인내심 감소
 - [x] 정지, 계속하기, 그만하기
 - [x] 폭 360px 화면에서 모든 단추가 48px 이상이다
 - [ ] 아이폰에서 홈 화면에 먼저 추가하도록 안내한다 (구현함, 실제 아이폰 확인 남음)

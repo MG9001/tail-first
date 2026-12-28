@@ -41,7 +41,7 @@ export function createScoreRules(options: ScoreOptions): ShiftRules {
   const patienceRate = isRelaxed ? score.relaxed.patienceRate : 1;
   return {
     moldCount: columns * rows,
-    heatRate: isHard ? hard.heatRate : isRelaxed ? relaxed.heatRate : 1,
+    heatRate: isHard ? hard.heatRate : isRelaxed ? score.relaxed.heatRate : score.heatRate,
     perfectTo: owns("thickMold") ? doneness.perfectToUpgraded : doneness.perfectTo,
     trayCapacity: isHard ? hard.tray : owns("wideTray") ? tray.upgraded : tray.initial,
     seats: isHard ? hard.maxWaiting : BALANCE.customers.maxWaiting,

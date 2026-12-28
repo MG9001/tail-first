@@ -3,7 +3,6 @@ import type { Move } from "../scenes/moves";
 
 export type SoundId =
   | "pour"
-  | "fill"
   | "flip"
   | "take"
   | "burnt"

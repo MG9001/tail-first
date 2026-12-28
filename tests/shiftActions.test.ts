@@ -65,15 +65,10 @@ describe("tapMold", () => {
   const tap = (state: ShiftState, filling: FillingId | null = "redbean") =>
     tapMold(state, 0, filling, SCORE_RULES);
 
-  it("누를 때마다 반죽, 속, 뒤집기, 꺼내기로 나아가고 보호 시간 안의 누르기는 무시한다", () => {
+  it("누를 때마다 반죽과 속 넣기, 뒤집기, 꺼내기로 나아가고 보호 시간 안의 누르기는 무시한다", () => {
     let state = tap(shift()).state;
-    expect(state.molds[0]!.phase).toBe("battered");
+    expect(state.molds[0]).toMatchObject({ phase: "cookingFront", filling: "redbean", front: 0 });
     expect(state.molds.slice(1)).toEqual(Array.from({ length: 5 }, createMold));
-
-    const early = wait(state, 1);
-    expect(tap(early).state).toBe(early);
-    state = tap(wait(state, 2)).state;
-    expect(state.molds[0]).toMatchObject({ phase: "cookingFront", filling: "redbean" });
 
     const cooking = wait(state, 3);
     expect(tap(cooking).state).toBe(cooking);
@@ -88,21 +83,18 @@ describe("tapMold", () => {
     expect(out.events).toEqual([{ type: "baked", mold: 0, grade: "under" }]);
   });
 
-  it("속을 고르지 않았거나 열리지 않은 속이면 반죽을 그대로 둔다", () => {
-    const state = shift({ molds: [mold({ phase: "battered" })] });
+  it("속을 고르지 않았거나 열리지 않은 속이면 빈 틀을 그대로 둔다", () => {
+    const state = shift();
     expect(tap(state, null)).toEqual({ state, events: [] });
     expect(tap(state, null).state).toBe(state);
     expect(tap(state, "sweetpotato").state).toBe(state);
     expect(tap({ ...state, score: 100 }, "sweetpotato").state.molds[0]!.filling).toBe("sweetpotato");
   });
 
-  it("속을 고르지 않아도 반죽, 뒤집기, 꺼내기는 된다", () => {
-    const state = shift({
-      molds: [createMold(), mold({ phase: "cookingFront", filling: "redbean" }), cooked(5, 5)],
-    });
-    expect(tapMold(state, 0, null, SCORE_RULES).state.molds[0]!.phase).toBe("battered");
-    expect(tapMold(state, 1, null, SCORE_RULES).state.molds[1]!.phase).toBe("cookingBack");
-    expect(tapMold(state, 2, null, SCORE_RULES).state.tray).toEqual([PERFECT]);
+  it("속을 고르지 않아도 뒤집기와 꺼내기는 된다", () => {
+    const state = shift({ molds: [mold({ phase: "cookingFront", filling: "redbean" }), cooked(5, 5)] });
+    expect(tapMold(state, 0, null, SCORE_RULES).state.molds[0]!.phase).toBe("cookingBack");
+    expect(tapMold(state, 1, null, SCORE_RULES).state.tray).toEqual([PERFECT]);
   });
 
   it("탄 것은 진열대가 가득 차도 버려지고 콤보와 생명에 영향이 없다", () => {
@@ -127,35 +119,47 @@ describe("tapMold", () => {
 });
 
 describe("건네기", () => {
-  it("판정이 좋은 것부터 하나 주고 값을 바로 더한다", () => {
+  it("한 번 누르면 줄 수 있는 것을 다 주고 값을 한 번에 더한다", () => {
+    const order = { redbean: 2, custard: 1 };
     const start = shift({
-      tray: [UNDER, LIGHT, PERFECT],
-      seats: [customer(1, { order: { redbean: 3 }, remaining: { redbean: 3 } }), null, null],
+      tray: [PERFECT, bun("custard", "perfect"), LIGHT, PERFECT],
+      seats: [customer(1, { order }), null, null],
     });
-    const first = seatTap(start);
-    expect(first.state.tray).toEqual([UNDER, LIGHT]);
-    expect(first.state.score).toBe(16);
-    expect(first.state.seats[0]).toMatchObject({
-      remaining: { redbean: 2 },
-      given: 1,
-      allPerfect: true,
-      servedFor: null,
-    });
-    expect(first.events).toEqual([{ type: "paid", seat: 0, amount: 16 }]);
+    const { state, events } = seatTap(start);
+    expect(state.tray).toEqual([LIGHT]);
+    expect(state.seats[0]).toMatchObject({ remaining: {}, given: 3, allPerfect: true, servedFor: 0 });
+    expect(state.score).toBe(16 + 17 + 16 + 6);
+    expect(events).toEqual([
+      { type: "paid", seat: 0, amount: 55 },
+      { type: "completed", seat: 0, combo: 1, regularBonus: false },
+    ]);
+  });
 
-    const second = seatTap(first.state);
-    expect(second.state.tray).toEqual([UNDER]);
-    expect(second.state.score).toBe(26);
-    expect(second.state.seats[0]).toMatchObject({ allPerfect: false, gotUnder: false });
+  it("모자라면 있는 만큼만 주고 손님은 계속 기다린다", () => {
+    const order = { redbean: 3 };
+    const start = shift({ tray: [LIGHT, PERFECT], seats: [customer(1, { order }), null, null] });
+    const { state, events } = seatTap(start);
+    expect(state.tray).toEqual([]);
+    expect(state.score).toBe(26);
+    expect(state.seats[0]).toMatchObject({ remaining: { redbean: 1 }, given: 2, allPerfect: false, servedFor: null });
+    expect(events).toEqual([{ type: "paid", seat: 0, amount: 26 }]);
+  });
+
+  it("덜 익은 것은 좋은 것에 섞어 주지 않고, 그것뿐일 때만 하나씩 준다", () => {
+    const order = { redbean: 3 };
+    const start = shift({ tray: [UNDER, PERFECT, UNDER], seats: [customer(1, { order }), null, null] });
+    const first = seatTap(start).state;
+    expect(first.tray).toEqual([UNDER, UNDER]);
+    expect(first.seats[0]).toMatchObject({ remaining: { redbean: 2 }, gotUnder: false });
+    const second = seatTap(first).state;
+    expect(second.tray).toEqual([UNDER]);
+    expect(second.seats[0]).toMatchObject({ remaining: { redbean: 1 }, gotUnder: true });
   });
 
   it("판정이 같으면 먼저 놓인 것부터 준다", () => {
-    const order = { custard: 1, redbean: 1 };
-    const start = shift({
-      tray: [PERFECT, bun("custard", "perfect")],
-      seats: [customer(1, { order }), null, null],
-    });
-    expect(seatTap(start).state.tray).toEqual([bun("custard", "perfect")]);
+    const [older, newer] = [{ ...PERFECT }, { ...PERFECT }];
+    const start = shift({ tray: [older, newer], seats: [customer(1), null, null] });
+    expect(seatTap(start).state.tray[0]).toBe(newer);
   });
 
   it("줄 것이 없거나 빈자리면 무시한다", () => {
@@ -184,7 +188,7 @@ describe("주문 완성", () => {
   it("완성 보너스를 주고 콤보를 올린다", () => {
     const { state, events } = giveAll(
       shift({ tray: [PERFECT, PERFECT], seats: [customer(1, { order: { redbean: 2 } }), null, null] }),
-      2,
+      1,
     );
     expect(state).toMatchObject({ score: 36, combo: 1, maxCombo: 1, tray: [] });
     expect(state.seats[0]).toMatchObject({ remaining: {}, given: 2, servedFor: 0 });
@@ -245,7 +249,7 @@ describe("추억 카드에 셀 붕어빵", () => {
   it("수첩의 단골에게 준 딱 좋은 것만 덤까지 센다", () => {
     const order = { redbean: 2 };
     const seats = [customer(1, { regular: known, order, remaining: order }), null, null];
-    const { state } = giveAll(shift({ seats, tray: [PERFECT, LIGHT, PERFECT] }), 2);
+    const { state } = giveAll(shift({ seats, tray: [PERFECT, LIGHT, PERFECT] }), 1);
     expect(state.perfects).toEqual({ a: 2 });
 
     const extra = shift({ seats: [served(1, { regular: known }), null, null], tray: [PERFECT] });
@@ -274,7 +278,7 @@ describe("단골 먼저", () => {
     expect(pay(true)).toBe(32 + 4 + 5);
   });
 
-  it("10초 안에 채우면 더 주고, 먼저 서서 기다리는 손님만 인내심이 준다", () => {
+  it("13초 안에 채우면 더 주고, 먼저 서서 기다리는 손님만 인내심이 준다", () => {
     const queue = [{ id: 7, regular: null, trait: null, order: { redbean: 1 } }];
     const later = customer(6);
     const smiling = served(2, { patience: 9 });
@@ -320,7 +324,7 @@ describe("단골 먼저", () => {
   });
 
   it.each([
-    ["10초를 넘기면", 10.1, PERFECT, 18],
+    ["13초를 넘기면", 13.1, PERFECT, 18],
     ["under를 받으면", 5, UNDER, 5],
   ])("%s 보너스도 인내심 감소도 없다", (_, seatedFor, given, score) => {
     const start = shift({ tray: [given], seats: [regular({ seatedFor }), customer(1), null] });
@@ -340,11 +344,11 @@ describe("단골 먼저", () => {
 });
 
 describe("inRegularBonus", () => {
-  it("자리에 선 지 10초까지의 단골만 보너스 시간이다", () => {
+  it("자리에 선 지 13초까지의 단골만 보너스 시간이다", () => {
     const regular = (seatedFor: number) => customer(1, { regular: DALLAE, seatedFor });
     expect(inRegularBonus(regular(0), SCORE_RULES)).toBe(true);
-    expect(inRegularBonus(regular(10), SCORE_RULES)).toBe(true);
-    expect(inRegularBonus(regular(10.01), SCORE_RULES)).toBe(false);
+    expect(inRegularBonus(regular(13), SCORE_RULES)).toBe(true);
+    expect(inRegularBonus(regular(13.01), SCORE_RULES)).toBe(false);
     expect(inRegularBonus(customer(1), SCORE_RULES)).toBe(false);
   });
 });
@@ -435,10 +439,10 @@ describe("속재료 열림", () => {
     result.events.flatMap((e) => (e.type === "unlocked" ? [e.filling] : []));
 
   it("점수가 기준에 닿는 순간 한 번 알린다", () => {
-    expect(unlocked(sell(89))).toEqual([]);
+    expect(unlocked(sell(75))).toEqual([]);
     const crossed = sell(99);
     expect(unlocked(crossed)).toEqual(["sweetpotato"]);
-    expect(unlocked(sell(90))).toEqual(["sweetpotato"]);
+    expect(unlocked(sell(76))).toEqual(["sweetpotato"]);
     expect(unlocked(tapSeat(crossed.state, 0, SCORE_RULES))).toEqual([]);
   });
 

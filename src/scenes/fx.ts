@@ -18,7 +18,7 @@ export interface Flight {
   to: Point;
   /** 시작과 끝의 붕어빵 폭 */
   widths: Point;
-  /** 0에서 1까지 */
+  /** 0에서 1까지. 음수면 아직 떠나지 않았다 */
   t: number;
 }
 
@@ -51,8 +51,8 @@ export class Fx {
     this.popLeft = Math.max(this.popLeft - deltaSec, 0);
   }
 
-  fly(bun: Bun | { filling: FillingId; grade: Grade }, from: Point, to: Point, widths: Point): void {
-    if (!this.still) this.flights.push({ ...bun, from, to, widths, t: 0 });
+  fly(bun: Bun | { filling: FillingId; grade: Grade }, from: Point, to: Point, widths: Point, delaySec = 0): void {
+    if (!this.still) this.flights.push({ ...bun, from, to, widths, t: -delaySec / FLY_SEC });
   }
 
   /** 자리가 비거나 다른 손님으로 바뀌면 앞 손님이 떠나는 모습을 남긴다 */

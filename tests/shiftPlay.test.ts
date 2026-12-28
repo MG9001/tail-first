@@ -55,9 +55,8 @@ const simpleBot: Bot = (state) => {
 
   const filling = missingFillings(state)[0];
   if (filling === undefined) return { state, events: [] };
-  const battered = state.molds.findIndex((m) => m.phase === "battered");
-  const target = battered >= 0 ? battered : state.molds.findIndex((m) => m.phase === "empty");
-  return tapMold(state, target, filling, SCORE_RULES);
+  const empty = state.molds.findIndex((m) => m.phase === "empty");
+  return tapMold(state, empty, filling, SCORE_RULES);
 };
 
 /** 덤을 줄 수 있으면 주고, 주문에 없는 붕어빵은 버리며, 나머지는 simpleBot처럼 한다 */
@@ -129,9 +128,9 @@ describe("점수 모드 한 판", () => {
     expect(discarded).toBeGreaterThan(0);
   });
 
-  it("아무것도 하지 않으면 0점으로 60초 안에 끝난다", () => {
+  it("아무것도 하지 않으면 0점으로 75초 안에 끝난다", () => {
     const { state } = play(1, idle);
     expect(state).toMatchObject({ over: true, score: 0 });
-    expect(state.elapsed).toBeLessThan(60);
+    expect(state.elapsed).toBeLessThan(75);
   });
 });
