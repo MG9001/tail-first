@@ -26,11 +26,11 @@ export const COLOR = {
   line: 0x2a1a22,
 } as const;
 
-/** 반죽색 -> 노릇 -> 갈색(완성) -> 탐. 뒤로 갈수록 어두워져 밝기만으로도 구분된다. */
+/** 반죽색 -> 연노랑 -> 노릇노릇(완성) -> 탐. 뒤로 갈수록 어두워져 밝기만으로도 구분된다. */
 export const BUN_COLOR: Record<Grade, number> = {
   under: 0xfdebc4,
   light: 0xf6bd55,
-  perfect: COLOR.brown,
+  perfect: 0xde9636,
   burnt: 0x3b2a28,
 };
 
@@ -39,7 +39,7 @@ const BURN_WARNING = 0.5;
 
 /**
  * 단계마다 색이 하나씩 정해져 있고, 단계가 바뀐 직후에만 짧게 섞인다.
- * 타는 것만은 반대로 직전에 어두워지기 시작해, 갈색으로 보이는데 이미 탄 일이 없게 한다.
+ * 타는 것만은 반대로 직전에 어두워지기 시작해, 노릇노릇해 보이는데 이미 탄 일이 없게 한다.
  */
 export function bakeColor(doneness: number, perfectTo: number): number {
   const { lightFrom, perfectFrom } = BALANCE.doneness;

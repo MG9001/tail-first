@@ -126,10 +126,10 @@ export class BakeScene extends Phaser.Scene {
       this.hint.setText("속재료를 고르고 틀을 눌러요");
     } else if (mold.phase === "battered") {
       this.molds[index] = fill(mold, this.filling);
-      this.hint.setText("갈색이 되면 눌러서 뒤집어요");
+      this.hint.setText("노릇노릇해지면 눌러서 뒤집어요");
     } else if (mold.phase === "cookingFront") {
       this.molds[index] = flip(mold);
-      this.hint.setText("뒷면도 갈색이 되면 눌러서 꺼내요");
+      this.hint.setText("뒷면도 노릇노릇해지면 눌러서 꺼내요");
     } else {
       const result = takeOut(mold, this.tray.length, this.mode.tray, PERFECT_TO);
       this.molds[index] = result.mold;

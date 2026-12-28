@@ -157,10 +157,10 @@ const GUIDES: Record<TutorialStep, string> = {
   pour: "빈 틀을 눌러 반죽을 부어요",
   choose: "아래에서 팥을 골라요",
   fill: "틀을 눌러 팥을 넣어요",
-  waitFront: "갈색이 될 때까지 기다려요",
-  flip: "갈색이에요! 눌러서 뒤집어요",
-  waitBack: "뒷면도 갈색이 될 때까지 기다려요",
-  takeOut: "뒷면도 갈색! 눌러서 꺼내요",
+  waitFront: "노릇노릇해질 때까지 기다려요",
+  flip: "노릇노릇해요! 눌러서 뒤집어요",
+  waitBack: "뒷면도 노릇노릇해질 때까지 기다려요",
+  takeOut: "뒷면도 노릇노릇! 눌러서 꺼내요",
   give: "손님을 눌러 건네요",
   done: "잘했어요! 이제 진짜 장사예요",
 };
@@ -173,8 +173,8 @@ const UNDER_SIDE: Record<Failure["side"], string> = {
 
 const reason = ({ grade, side }: Failure): string =>
   grade === "under"
-    ? `${UNDER_SIDE[side]} 덜 익었어요. 갈색까지 기다려요. 다시 반죽부터!`
-    : "너무 오래 두면 타요. 갈색일 때 눌러요. 다시 반죽부터!";
+    ? `${UNDER_SIDE[side]} 덜 익었어요. 조금 더 기다려요. 다시 반죽부터!`
+    : "너무 오래 두면 타요. 노릇할 때 눌러요. 다시 반죽부터!";
 
 /** 지금 단계에서 보여 줄 한 줄 */
 export function tutorialGuide(t: TutorialState): string {

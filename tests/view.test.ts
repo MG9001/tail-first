@@ -30,7 +30,7 @@ describe("화면 배치", () => {
 });
 
 describe("굽기 색", () => {
-  const { perfect: BROWN, burnt: BLACK } = BUN_COLOR;
+  const { perfect: GOLDEN, burnt: BLACK } = BUN_COLOR;
 
   it("익을수록 어두워져 흑백으로 봐도 네 단계가 구분된다", () => {
     const luma = (color: number): number =>
@@ -42,8 +42,8 @@ describe("굽기 색", () => {
   it.each([BALANCE.doneness.perfectTo, BALANCE.doneness.perfectToUpgraded])(
     "%s부터 바로 탄 색이고, 직전에 어두워지며 경고한다",
     (perfectTo) => {
-      expect(bakeColor(perfectTo - 1, perfectTo)).toBe(BROWN);
-      expect(bakeColor(perfectTo - 0.25, perfectTo)).not.toBe(BROWN);
+      expect(bakeColor(perfectTo - 1, perfectTo)).toBe(GOLDEN);
+      expect(bakeColor(perfectTo - 0.25, perfectTo)).not.toBe(GOLDEN);
       expect(bakeColor(perfectTo, perfectTo)).toBe(BLACK);
     },
   );
