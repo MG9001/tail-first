@@ -29,7 +29,7 @@ export const COLOR = {
 /** 반죽색 -> 연노랑 -> 노릇노릇(완성) -> 탐. 뒤로 갈수록 어두워져 밝기만으로도 구분된다. */
 export const BUN_COLOR: Record<Grade, number> = {
   under: 0xfdebc4,
-  light: 0xf6bd55,
+  light: 0xf8ca6c,
   perfect: 0xde9636,
   burnt: 0x3b2a28,
 };
