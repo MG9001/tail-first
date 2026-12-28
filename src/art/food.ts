@@ -38,7 +38,7 @@ export function drawBatter(ctx: Ctx, w: number): void {
   onBun(ctx, w, () => {
     clay(
       ctx,
-      0xfff0cd,
+      0xfffaec,
       "M-48,3C-48,-20 -27,-30 -5,-29C16,-28 26,-15 34,-7C40,-16 46,-22 49,-20C51,-8 49,8 49,20C45,22 40,15 34,8C26,19 15,30 -6,30C-27,30 -48,22 -48,3Z",
       { shine: 0.9, lift: 1 },
     );
